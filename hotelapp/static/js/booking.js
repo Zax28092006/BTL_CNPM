@@ -1,4 +1,3 @@
-/* Client Booking 3-Step Flow (C01) — Room & Stay -> Booker & Guests -> Review & Submit */
 (function () {
   "use strict";
 

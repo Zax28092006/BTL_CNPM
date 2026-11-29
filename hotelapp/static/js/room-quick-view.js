@@ -1,4 +1,3 @@
-/* Shared Room Quick-View Modal & Public Booking Login Gate */
 (function (global) {
   "use strict";
 

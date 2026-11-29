@@ -1,4 +1,3 @@
-/* Shared calendar date helpers for The Valentia Hotel & Suites (UTC-safe, no locale drift) */
 (function (global) {
   "use strict";
 

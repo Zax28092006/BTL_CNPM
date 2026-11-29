@@ -3,17 +3,18 @@
 {% from 'partials/_room_specs_and_amenities.html' import render_complete_room_info %}
 {% from 'partials/_price_display.html' import render_price_block, extract_pricing_ns, format_vnd %}
 
+{% set has_valid_room = (room is defined and room and not (room_error is defined and room_error)) %}
 {% set active_nav = 'rooms' %}
 {% set home_url = url_for('index') %}
 {% set rooms_href = room_search_url if (room_search_url is defined and room_search_url) else (rooms_search_url if (rooms_search_url is defined and rooms_search_url) else (home_url ~ '#homeRooms')) %}
-{% set policy_href = policy_page_url if (policy_page_url is defined and policy_page_url) else '#roomPolicyTitle' %}
+{% set policy_href = policy_page_url if (policy_page_url is defined and policy_page_url) else ('#roomPolicyTitle' if has_valid_room else (home_url ~ '#homeAbout')) %}
 {% set contact_href = contact_page_url if (contact_page_url is defined and contact_page_url) else '#footerInfo' %}
 {% set home_nav_href = home_url %}
 {% set rooms_nav_href = rooms_href %}
 {% set policy_nav_href = policy_href %}
 {% set contact_nav_href = contact_href %}
-{% set policy_link = policy_page_url | default('#roomPolicyTitle') %}
-{% set primary_cta_href = '#bookingPanel' %}
+{% set policy_link = policy_page_url | default('#roomPolicyTitle' if has_valid_room else (home_url ~ '#homeAbout')) %}
+{% set primary_cta_href = '#bookingPanel' if has_valid_room else rooms_href %}
 {% set footer_show_stay_info = false %}
 {% set stay_info = hotel_stay_info if (hotel_stay_info is defined and hotel_stay_info) else none %}
 {% set q_checkin = checkin if (checkin is defined and checkin) else (request.args.get('checkin', '') if request is defined else '') %}
@@ -34,13 +35,7 @@
         <li><a href="{{ home_url }}">Trang chủ</a></li>
         <li aria-hidden="true">/</li>
         <li>
-          {% if room_search_url is defined and room_search_url %}
-          <a href="{{ room_search_url }}">Phòng</a>
-          {% elif rooms_search_url is defined and rooms_search_url %}
-          <a href="{{ rooms_search_url }}">Phòng</a>
-          {% else %}
-          <span>Phòng</span>
-          {% endif %}
+          <a href="{{ rooms_href }}">Phòng</a>
         </li>
         <li aria-hidden="true">/</li>
         <li class="gl-breadcrumb__current" aria-current="page">{{ room.name if (room is defined and room and room.name) else 'Chi tiết hạng phòng' }}</li>

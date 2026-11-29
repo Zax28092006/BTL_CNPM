@@ -1,4 +1,3 @@
-{# Reusable status chip partial (G11) — preserves exact status value when unmapped #}
 {% set raw_key = (chip_state | default(chip_label | default(''))) | string | lower | trim %}
 {% set chip_map = {
   'available': {'label': 'Còn phòng', 'cls': 'gl-chip--success'},

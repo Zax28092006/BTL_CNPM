@@ -1,9 +1,3 @@
-/* The Valentia Hotel & Suites — Page-Specific Layouts (2 Specimens) */
-
-/* =========================================================
-   SPECIMEN 01: Public — Room Detail
-   ========================================================= */
-
 .gl-room-detail {
   padding-top: 24px;
   padding-bottom: 32px;
@@ -36,7 +30,6 @@
   color: var(--gl-gold-ink);
 }
 
-/* Motif 1: Khung số phòng hình vuông viền Gold gợi cảm hứng huy hiệu Valentia */
 .gl-room-plaque {
   display: inline-flex;
   align-items: center;
@@ -76,7 +69,6 @@
   color: var(--gl-muted);
 }
 
-/* Khung ảnh phòng tham khảo cho nguyên mẫu Room Detail (tỷ lệ 4:3 khớp ảnh 945x716, không phóng đại) */
 .gl-room-photo__frame {
   padding: 12px;
   background-color: var(--gl-paper-2);
@@ -275,7 +267,6 @@
   background-color: var(--gl-paper);
 }
 
-/* Mobile bottom bar (<992px) */
 .gl-mobile-cta-bar {
   display: none;
 }
@@ -297,10 +288,6 @@
     box-shadow: var(--gl-shadow-1);
   }
 }
-
-/* =========================================================
-   SPECIMEN 02: Client — Booking Step 2
-   ========================================================= */
 
 .gl-booking-page {
   padding-top: 24px;
@@ -521,10 +508,6 @@
     width: 100%;
   }
 }
-
-/* =========================================================
-   PAGE P01: Public — Homepage (Modern Luxury Minimalist)
-   ========================================================= */
 
 .gl-home-hero {
   position: relative;
@@ -1074,7 +1057,6 @@ html {
   color: var(--gl-muted);
 }
 
-/* SECTION 4: Experience Gallery */
 .gl-exp-gallery {
   display: grid;
   grid-template-columns: 7fr 5fr;
@@ -1229,7 +1211,6 @@ html {
   }
 }
 
-/* SECTION 5: Editorial CTA Banner */
 .gl-home-cta-banner {
   background: linear-gradient(135deg, var(--gl-navy-900) 0%, var(--gl-navy-700) 100%);
   border: 1px solid rgba(var(--gl-gold-rgb), 0.6);
@@ -1288,10 +1269,6 @@ html {
     transform: none;
   }
 }
-
-/* =========================================================
-   PAGE P02: Public — Room Search
-   ========================================================= */
 
 #searchFormPanel,
 #roomResults {
@@ -1504,10 +1481,6 @@ html {
   margin-bottom: 16px;
 }
 
-/* =========================================================
-   AUTH SCREENS (P04 Login & P05 Register)
-   ========================================================= */
-
 .gl-auth-section {
   padding-block: 48px 64px;
 }
@@ -1592,10 +1565,6 @@ html {
     display: none;
   }
 }
-
-/* =========================================================
-   CLIENT, STAFF & ADMIN WORKSPACE LAYOUTS (C01-A04)
-   ========================================================= */
 
 .gl-page-head {
   display: flex;

@@ -1,5 +1,3 @@
-{# Shared Complete Room Specs & Amenities Blocks (reused by P03 and aligned 1-to-1 with Quick-View Modal) #}
-{# Renders only sections that have verified data; hides missing sections gracefully. Never displays reviews. #}
 {% macro feature_icon(label) -%}
   {%- set low = label | string | lower -%}
   {%- if 'cảnh' in low or 'view' in low or 'hướng' in low -%}

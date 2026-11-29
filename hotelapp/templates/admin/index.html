@@ -63,7 +63,6 @@
     <button id="a01TabBtnPromos" type="button" class="gl-tab-btn" role="tab" aria-selected="false" aria-controls="a01TabPromos">Ưu đãi</button>
   </div>
 
-  {# ================= TAB 1: DANH SÁCH PHÒNG ================= #}
   <section id="a01TabRooms" role="tabpanel" aria-labelledby="a01TabBtnRooms" class="mb-4">
     <form id="a01FilterForm" class="gl-toolbar row g-2 align-items-end" method="get" action="{{ filter_url }}" novalidate>
       <div class="col-12 col-md-4">
@@ -212,7 +211,6 @@
     {% endif %}
   </section>
 
-  {# ================= TAB 2: THÊM PHÒNG & GALLERY ================= #}
   <section id="a01TabAddRoom" role="tabpanel" aria-labelledby="a01TabBtnAdd" class="gl-panel mb-4" hidden>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
       <div>
@@ -320,7 +318,6 @@
     </form>
   </section>
 
-  {# ================= TAB 3: QUẢN LÝ GIÁ PHÒNG ================= #}
   <section id="a01TabPricing" role="tabpanel" aria-labelledby="a01TabBtnPricing" class="gl-panel mb-4" hidden>
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
       <div>
@@ -395,7 +392,6 @@
     </form>
   </section>
 
-  {# ================= TAB 4: QUẢN LÝ ƯU ĐÃI ================= #}
   <section id="a01TabPromos" role="tabpanel" aria-labelledby="a01TabBtnPromos" class="mb-4" hidden>
     <div class="gl-panel mb-4">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
@@ -569,7 +565,6 @@
     </div>
   </section>
 
-  {# ================= TRẠNG THÁI KẾT NỐI CHỨC NĂNG ================= #}
   <details id="a01ConnectionStatusPanel" class="gl-panel">
     <summary class="fw-semibold" style="cursor:pointer;">Trạng thái kết nối chức năng (Quản lý phòng, giá &amp; ưu đãi)</summary>
     <div class="gl-table-wrap mt-3">
@@ -608,7 +603,6 @@
   </details>
 {% endif %}
 
-{# Backward-compatible Room Editor Drawer (Create / Quick Edit) #}
 <div id="roomEditorDrawer" class="gl-drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="roomDrawerTitle" hidden>
   <div class="gl-drawer-panel">
     <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">

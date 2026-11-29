@@ -1,4 +1,3 @@
-{# Shared Individual Room Card (P01 & P02) — strictly 1 private cover & 1 private gallery per physical room #}
 {% from 'partials/_price_display.html' import render_price_block %}
 {% macro render_room_card(card, mode='p01', search_performed=false, search_summary=none, current_checkin='', current_checkout='', status_map={}, booking_url_fallback='') %}
 {% set is_reference = card.is_reference | default(false) %}

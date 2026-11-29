@@ -1,4 +1,3 @@
-/* Public Room Detail (P03) — Gallery, Flatpickr (d/m/Y), 28-Day Guard */
 (function () {
   "use strict";
 

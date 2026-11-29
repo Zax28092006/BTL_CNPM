@@ -1,4 +1,3 @@
-/* P04 Login & P05 Register — Inline Validation, Password Strength & Nationality Sync */
 (function () {
   "use strict";
 

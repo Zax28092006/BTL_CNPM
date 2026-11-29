@@ -13,7 +13,7 @@
 {% set header_container_cls = header_container_class | default('gl-container--public') %}
 {% set show_cta = show_primary_cta if show_primary_cta is defined else true %}
 {% set rooms_href = rooms_nav_href if (rooms_nav_href is defined and rooms_nav_href) else (room_search_url if (room_search_url is defined and room_search_url) else (brand_href ~ '#homeRooms')) %}
-{% set policy_href = policy_nav_href if (policy_nav_href is defined and policy_nav_href) else (policy_page_url if (policy_page_url is defined and policy_page_url) else '#roomPolicyTitle') %}
+{% set policy_href = policy_nav_href if (policy_nav_href is defined and policy_nav_href) else (policy_page_url if (policy_page_url is defined and policy_page_url) else (brand_href ~ '#homeAbout')) %}
 {% set contact_href = contact_nav_href if (contact_nav_href is defined and contact_nav_href) else (contact_page_url if (contact_page_url is defined and contact_page_url) else '#footerInfo') %}
 {% set default_cta_href = rooms_href %}
 {% set cta_href = primary_cta_href if (primary_cta_href is defined and primary_cta_href) else default_cta_href %}

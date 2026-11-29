@@ -1,4 +1,3 @@
-/* Admin Management (A01 Room CRUD, A02 Rules, A03/A04 Reports, A05 Employees) */
 (function () {
   "use strict";
 

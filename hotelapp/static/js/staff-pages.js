@@ -1,4 +1,3 @@
-/* Staff Operations (S01-S05) — Lookup, Flatpickr d/m/Y, Direct Guest Check-in, Slip Drawer, Counter Payment */
 (function () {
   "use strict";
 

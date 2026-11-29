@@ -1,4 +1,3 @@
-/* Admin Reports Charts (A03 Monthly Revenue & A04 Occupancy Density) — Tokenized Chart.js */
 (function (global) {
   "use strict";
 
@@ -73,7 +72,7 @@
         var values = JSON.parse(valuesRaw);
         drawValentiaBarChart(canvas.id, labels, values, labelText, horizontal);
       } catch (err) {
-        /* Invalid chart payload ignored safely */
+
       }
     });
   });

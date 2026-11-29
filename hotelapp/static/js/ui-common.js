@@ -1,4 +1,3 @@
-/* Shared UI Helpers — Valentia Hotel & Suites (Vanilla JS, addEventListener only) */
 (function (global) {
   "use strict";
 

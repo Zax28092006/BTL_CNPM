@@ -54,7 +54,7 @@
 
   <div class="row g-4 align-items-start">
     <div class="col-12 col-xl-8">
-      {# FLOW 1: FROM EXISTING BOOKING #}
+
       <section id="flowBookedPanel" role="tabpanel" {{ 'hidden' if (flow_mode | default('booked')) != 'booked' else '' }}>
         {% if selected_booking is defined and selected_booking %}
         <div id="s02BookedUnavailable" class="gl-alert gl-alert--info mb-3" role="status" tabindex="-1" hidden>
@@ -91,7 +91,6 @@
         {% endif %}
       </section>
 
-      {# FLOW 2: DIRECT GUEST AT COUNTER #}
       <section id="flowWalkInPanel" role="tabpanel" {{ 'hidden' if (flow_mode | default('booked')) != 'walkin' else '' }}>
         <div id="s02ErrorSummary" class="gl-error-summary mb-3" role="alert" tabindex="-1" hidden>
           <p id="s02ErrorSummaryTitle" class="gl-error-summary__title"></p>

@@ -1,4 +1,3 @@
-/* Client Account Pages (C02-C05) — Booking Detail Drawer, Cancel Confirm & Profile Validation */
 (function () {
   "use strict";
 

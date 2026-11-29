@@ -1,4 +1,3 @@
-/* Public Room Search (P02) — Flatpickr (d/m/Y), 28-Day & Guest Validation, Real GET Submit */
 (function () {
   "use strict";
 
