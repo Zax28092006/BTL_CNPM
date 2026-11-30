@@ -1,10 +1,7 @@
 {% extends 'staff/base_staff.html' %}
 
 {% set active_staff_nav = 's05' %}
-{% set can_view_staff = is_staff_authorized | default(false) %}
-{% set search_url = invoices_search_url | default('') %}
-{% set current_kw = (request.args.get('kw', '') if request is defined else '') %}
-{% set current_pay_status = (request.args.get('payment_status', '') if request is defined else '') %}
+{% set current_pay_status = request.args.get('payment_status', '') %}
 
 {% block title %}Hóa đơn (S05) — The Valentia Hotel &amp; Suites{% endblock %}
 {% block topbar_area %}Nghiệp vụ Lễ tân{% endblock %}
@@ -17,17 +14,17 @@
   </div>
 </div>
 
-{% if not can_view_staff %}
+{% if not is_staff_authorized %}
 <div class="gl-alert gl-alert--info" role="status">
   <div class="gl-alert__title">Yêu cầu quyền Nhân viên lễ tân</div>
   <p class="mb-2">Vui lòng đăng nhập bằng tài khoản Nhân viên hoặc Quản trị viên để xem và in hóa đơn.</p>
   <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đến trang đăng nhập</a>
 </div>
 {% else %}
-  <form id="s05SearchForm" class="gl-toolbar row g-2 align-items-end gl-no-print" method="get" action="{{ search_url }}" novalidate>
+  <form id="s05SearchForm" class="gl-toolbar row g-2 align-items-end gl-no-print" method="get" action="{{ invoices_search_url | default('') }}" novalidate>
     <div class="col-12 col-md-5">
       <label class="gl-label" for="s05Kw">Từ khóa hóa đơn</label>
-      <input id="s05Kw" name="kw" type="search" class="form-control gl-input" value="{{ current_kw }}" placeholder="Mã hóa đơn, tên khách hoặc SĐT">
+      <input id="s05Kw" name="kw" type="search" class="form-control gl-input" value="{{ request.args.get('kw', '') }}" placeholder="Mã hóa đơn, tên khách hoặc SĐT">
     </div>
     <div class="col-12 col-sm-6 col-md-3">
       <label class="gl-label" for="s05PayStatus">Trạng thái thanh toán</label>
@@ -47,11 +44,11 @@
     Chức năng tra cứu danh sách hóa đơn hiện đang được cập nhật.
   </div>
 
-  {% if invoices_error is defined and invoices_error %}
+  {% if invoices_error %}
   <div class="gl-alert gl-alert--danger" role="alert">{{ invoices_error }}</div>
-  {% elif (invoices_list is defined and invoices_list) or (invoice is defined and invoice) %}
+  {% elif invoices_list or invoice %}
   <div class="row g-4 align-items-start">
-    {% if invoices_list is defined and invoices_list %}
+    {% if invoices_list %}
     <div class="col-12 col-xl-5 gl-no-print">
       <div class="gl-table-wrap">
         <div class="gl-table-scroll" tabindex="0" role="region" aria-label="Danh sách hóa đơn">
@@ -66,7 +63,7 @@
             </thead>
             <tbody>
               {% for inv_item in invoices_list %}
-              <tr class="{{ 'table-active' if (invoice is defined and invoice and invoice.code == inv_item.code) else '' }}">
+              <tr class="{{ 'table-active' if (invoice and invoice.code == inv_item.code) else '' }}">
                 <td class="gl-tabular">
                   {% if inv_item.detail_url %}
                   <a href="{{ inv_item.detail_url }}">{{ inv_item.code | default('—') }}</a>
@@ -95,8 +92,8 @@
     </div>
     {% endif %}
 
-    <div class="col-12 {{ 'col-xl-7' if (invoices_list is defined and invoices_list) else 'col-lg-8' }}">
-      {% if invoice is defined and invoice %}
+    <div class="col-12 {{ 'col-xl-7' if invoices_list else 'col-lg-8' }}">
+      {% if invoice %}
       <div class="d-flex justify-content-end mb-3 gl-no-print">
         <button type="button" class="btn btn-primary gl-btn gl-btn--sm" data-gl-print-trigger>In hóa đơn</button>
       </div>

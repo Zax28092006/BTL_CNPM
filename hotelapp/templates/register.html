@@ -1,27 +1,20 @@
 {% extends 'public/base_public.html' %}
 
-{% set active_nav = '' %}
-{% set home_url = url_for('index') %}
-{% set home_nav_href = home_url %}
-{% set rooms_nav_href = home_url ~ '#homeRooms' %}
-{% set policy_nav_href = home_url ~ '#homeAbout' %}
-{% set contact_nav_href = '#footerInfo' %}
-{% set policy_link = home_url ~ '#homeAbout' %}
 {% set show_primary_cta = false %}
-{% set footer_show_stay_info = false %}
+{% set policy_link = url_for('index') ~ '#homeAbout' %}
 {% set footer_nav_items = [
-  {'label': 'Trang chủ', 'href': home_url},
-  {'label': 'Phòng', 'href': home_url ~ '#homeRooms'},
-  {'label': 'Quy định', 'href': home_url ~ '#homeAbout'},
+  {'label': 'Trang chủ', 'href': url_for('index')},
+  {'label': 'Phòng', 'href': url_for('index') ~ '#homeRooms'},
+  {'label': 'Quy định', 'href': url_for('index') ~ '#homeAbout'},
   {'label': 'Liên hệ', 'href': '#footerInfo'}
 ] %}
 
-{% set server_msg = msg if (msg is defined and msg) else (mgs if (mgs is defined and mgs) else '') %}
-{% set val_name = form_data.name if (form_data is defined and form_data) else (request.form.get('name', '') if request is defined else '') %}
-{% set val_nat = form_data.nationality if (form_data is defined and form_data) else (request.form.get('nationality', 'Việt Nam') if request is defined else 'Việt Nam') %}
-{% set val_cccd = form_data.cccd if (form_data is defined and form_data) else (request.form.get('cccd', '') if request is defined else '') %}
-{% set val_phone = form_data.phone_number if (form_data is defined and form_data) else (request.form.get('phone_number', '') if request is defined else '') %}
-{% set val_user = form_data.username if (form_data is defined and form_data) else (request.form.get('username', '') if request is defined else '') %}
+{% set server_msg = msg or mgs %}
+{% set val_name = form_data.name if form_data else request.form.get('name', '') %}
+{% set val_nat = form_data.nationality if form_data else request.form.get('nationality', 'Việt Nam') %}
+{% set val_cccd = form_data.cccd if form_data else request.form.get('cccd', '') %}
+{% set val_phone = form_data.phone_number if form_data else request.form.get('phone_number', '') %}
+{% set val_user = form_data.username if form_data else request.form.get('username', '') %}
 
 {% block title %}Đăng ký khách hàng | The Valentia Hotel &amp; Suites{% endblock %}
 

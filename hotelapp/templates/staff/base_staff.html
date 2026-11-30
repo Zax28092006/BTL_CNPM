@@ -9,11 +9,11 @@
   <a class="gl-skip-link" href="#mainContent">Bỏ qua điều hướng</a>
 
   {% set current_staff_nav = active_staff_nav | default('') %}
-  {% set is_emp_admin = current_user is defined and current_user.is_authenticated and (current_user.role is defined and (current_user.role.name == 'ADMIN' if current_user.role.name is defined else current_user.role == 'ADMIN')) %}
+  {% set is_emp_admin = current_user.is_authenticated and (current_user.role.name == 'ADMIN' if (current_user.role and current_user.role.name) else current_user.role == 'ADMIN') %}
   {% set has_admin_access = is_admin_authorized | default(is_emp_admin) %}
   {% set staff_links = staff_nav_urls | default({}) %}
   {% set admin_links = admin_nav_urls | default({}) %}
-  {% set user_display = (current_user.name if (current_user is defined and current_user.is_authenticated and current_user.name) else (current_user.username if (current_user is defined and current_user.is_authenticated and current_user.username) else 'Tài khoản')) %}
+  {% set user_display = (current_user.name or current_user.username or 'Tài khoản') if current_user.is_authenticated else 'Tài khoản' %}
 
   <div class="gl-staff-shell">
     <aside class="gl-staff-sidebar gl-staff-sidebar--desktop" aria-label="Thanh bên nghiệp vụ">
@@ -49,7 +49,7 @@
         </div>
 
         <div class="gl-header-actions">
-          {% if current_user is defined and current_user.is_authenticated %}
+          {% if current_user.is_authenticated %}
             <span class="gl-helper mt-0 d-none d-sm-inline">{{ user_display }}</span>
             <a class="gl-btn gl-btn--sm gl-btn-tertiary" href="{{ url_for('logout_view') }}">Đăng xuất</a>
           {% else %}

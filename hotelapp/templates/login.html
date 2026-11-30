@@ -1,19 +1,9 @@
 {% extends 'public/base_public.html' %}
 
-{% set active_nav = '' %}
-{% set home_url = url_for('index') %}
-{% set home_nav_href = home_url %}
-{% set rooms_nav_href = room_search_url if (room_search_url is defined and room_search_url) else (home_url ~ '#homeRooms') %}
-{% set policy_nav_href = policy_page_url if (policy_page_url is defined and policy_page_url) else (home_url ~ '#homeAbout') %}
-{% set contact_nav_href = contact_page_url if (contact_page_url is defined and contact_page_url) else '#footerInfo' %}
-{% set policy_link = policy_page_url | default('') %}
 {% set show_primary_cta = false %}
-{% set footer_show_stay_info = false %}
-
-{% set raw_next = (next_url if (next_url is defined and next_url) else (request.args.get('next', '') if request is defined else '')) %}
+{% set raw_next = next_url or request.args.get('next', '') %}
 {% set safe_next = raw_next if (raw_next and raw_next.startswith('/') and not raw_next.startswith('//')) else '' %}
-{% set login_reason = (request.args.get('reason', '') if request is defined else '') %}
-{% set server_msg = msg if (msg is defined and msg) else (mgs if (mgs is defined and mgs) else '') %}
+{% set server_msg = msg or mgs %}
 
 {% block title %}Đăng nhập | The Valentia Hotel &amp; Suites{% endblock %}
 
@@ -32,7 +22,7 @@
         <h2 class="mb-2 d-lg-none">Đăng nhập</h2>
         <p class="gl-helper mb-3">Trường có dấu <span class="gl-required-mark">*</span> là bắt buộc.</p>
 
-        {% if login_reason == 'booking' or ('/booking' in safe_next) %}
+        {% if request.args.get('reason', '') == 'booking' or ('/booking' in safe_next) %}
         <div id="loginBookingPrompt" class="gl-alert gl-alert--info mb-3" role="status">
           <div class="gl-alert__title">Tiếp tục đặt phòng</div>
           <p class="mb-0">Vui lòng đăng nhập để tiếp tục đặt phòng.</p>
@@ -61,7 +51,7 @@
                    name="username"
                    type="text"
                    class="form-control gl-input"
-                   value="{{ form_data.username if (form_data is defined and form_data) else (request.form.get('username', '') if request is defined else '') }}"
+                   value="{{ form_data.username if form_data else request.form.get('username', '') }}"
                    autocomplete="username"
                    aria-describedby="loginUsernameError"
                    required>

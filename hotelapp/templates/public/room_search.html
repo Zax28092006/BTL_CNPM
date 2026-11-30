@@ -1,27 +1,18 @@
 {% extends 'public/base_public.html' %}
 
 {% set active_nav = 'rooms' %}
-{% set home_url = url_for('index') %}
-{% set home_nav_href = home_url %}
-{% set rooms_href = room_search_url if (room_search_url is defined and room_search_url) else '#searchFormPanel' %}
-{% set policy_href = policy_page_url if (policy_page_url is defined and policy_page_url) else '' %}
-{% set contact_href = contact_page_url if (contact_page_url is defined and contact_page_url) else '#footerInfo' %}
-{% set rooms_nav_href = rooms_href %}
-{% set policy_nav_href = policy_href if policy_href else (home_url ~ '#homeAbout') %}
-{% set contact_nav_href = contact_href %}
-{% set policy_link = policy_href %}
-{% set search_endpoint = search_action_url | default(room_search_url | default('')) %}
+{% set rooms_nav_href = room_search_url or '#searchFormPanel' %}
+{% set search_endpoint = search_action_url or room_search_url or '' %}
 {% set primary_cta_href = '#searchFormPanel' %}
 {% set footer_extra_class = 'gl-footer--home' %}
 {% set footer_brand_tagline = 'Không gian lưu trú chọn lọc với thiết kế hài hòa và quy trình đón tiếp chu đáo.' %}
-{% set footer_show_stay_info = false %}
 
-{% set guest_limit = max_guests if (max_guests is defined and max_guests) else 3 %}
-{% set selected_guests = search_guests if (search_guests is defined and search_guests) else (request.args.get('guests') if request is defined else '') %}
-{% set current_checkin = search_checkin if (search_checkin is defined and search_checkin is not none) else (request.args.get('checkin', '') if request is defined else '') %}
-{% set current_checkout = search_checkout if (search_checkout is defined and search_checkout is not none) else (request.args.get('checkout', '') if request is defined else '') %}
-{% set search_performed = (search_summary is defined and search_summary) or (current_checkin and current_checkout) %}
-{% set display_list = rooms if (rooms is defined and rooms is not none) else (catalog_rooms if (catalog_rooms is defined and catalog_rooms is not none) else none) %}
+{% set guest_limit = max_guests or 3 %}
+{% set selected_guests = search_guests or request.args.get('guests', '') %}
+{% set current_checkin = search_checkin if (search_checkin is defined and search_checkin is not none) else request.args.get('checkin', '') %}
+{% set current_checkout = search_checkout if (search_checkout is defined and search_checkout is not none) else request.args.get('checkout', '') %}
+{% set search_performed = search_summary or (current_checkin and current_checkout) %}
+{% set display_list = rooms if (rooms is defined and rooms is not none) else (catalog_rooms | default(none)) %}
 
 {% set status_map = {
   'available': {'label': 'Còn phòng', 'cls': 'gl-chip--success'},
@@ -45,7 +36,7 @@
   <div class="gl-container gl-container--public">
     <nav aria-label="Đường dẫn trang" class="mb-3">
       <ol class="gl-breadcrumb mb-0">
-        <li><a href="{{ home_url }}">Trang chủ</a></li>
+        <li><a href="{{ url_for('index') }}">Trang chủ</a></li>
         <li aria-hidden="true">/</li>
         <li class="gl-breadcrumb__current" aria-current="page">Các hạng phòng</li>
       </ol>
@@ -67,7 +58,7 @@
         <ul id="searchErrorList" class="gl-alert__list mb-0"></ul>
       </div>
 
-      {% if search_error is defined and search_error %}
+      {% if search_error %}
       <div id="searchServerError" class="gl-alert gl-alert--danger mb-3" role="alert">
         <div class="gl-alert__title">Không thể tải danh sách phòng</div>
         <p class="mb-0">{{ search_error }}</p>
@@ -179,7 +170,7 @@
   </div>
 </section>
 
-{% if search_summary is defined and search_summary %}
+{% if search_summary %}
 <section id="searchSummary" class="gl-search-summary-section" aria-label="Tóm tắt điều kiện tìm kiếm">
   <div class="gl-container gl-container--public">
     <div class="gl-search-summary">
@@ -254,7 +245,7 @@
       </button>
     </div>
     {% else %}
-      {% set tier_source_items = display_list if (display_list is defined and display_list) else none %}
+      {% set tier_source_items = display_list %}
       {% set tier_mode = 'p02' %}
       {% set tier_search_performed = search_performed %}
       {% set tier_search_summary = search_summary | default(none) %}

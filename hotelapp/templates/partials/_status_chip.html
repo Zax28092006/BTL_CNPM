@@ -1,58 +1,6 @@
-{% set raw_key = (chip_state | default(chip_label | default(''))) | string | lower | trim %}
-{% if raw_key == 'available' %}
-  {% set default_label = 'Còn phòng' %}
-  {% set default_cls = 'gl-chip--success' %}
-{% elif raw_key == 'confirmed' %}
-  {% set default_label = 'Đã xác nhận' %}
-  {% set default_cls = 'gl-chip--success' %}
-{% elif raw_key == 'paid' %}
-  {% set default_label = 'Đã thanh toán' %}
-  {% set default_cls = 'gl-chip--success' %}
-{% elif raw_key == 'completed' %}
-  {% set default_label = 'Hoàn tất' %}
-  {% set default_cls = 'gl-chip--success' %}
-{% elif raw_key == 'active' %}
-  {% set default_label = 'Hoạt động' %}
-  {% set default_cls = 'gl-chip--success' %}
-{% elif raw_key == 'checked_in' or raw_key == 'renting' %}
-  {% set default_label = 'Đang thuê' %}
-  {% set default_cls = 'gl-chip--info' %}
-{% elif raw_key == 'reserved' or raw_key == 'booked' %}
-  {% set default_label = 'Đã đặt' %}
-  {% set default_cls = 'gl-chip--booked' %}
-{% elif raw_key == 'maintenance' %}
-  {% set default_label = 'Bảo trì' %}
-  {% set default_cls = 'gl-chip--warning' %}
-{% elif raw_key == 'pending' %}
-  {% set default_label = 'Chờ xử lý' %}
-  {% set default_cls = 'gl-chip--warning' %}
-{% elif raw_key == 'manual_confirmation' or raw_key == 'needs_confirmation' or raw_key == 'cần xác nhận' %}
-  {% set default_label = 'Chờ lễ tân xác nhận' %}
-  {% set default_cls = 'gl-chip--warning' %}
-{% elif raw_key == 'low_availability' %}
-  {% set default_label = 'Còn ít phòng' %}
-  {% set default_cls = 'gl-chip--warning' %}
-{% elif raw_key == 'unpaid' %}
-  {% set default_label = 'Chưa thanh toán' %}
-  {% set default_cls = 'gl-chip--danger' %}
-{% elif raw_key == 'locked' %}
-  {% set default_label = 'Đã khóa' %}
-  {% set default_cls = 'gl-chip--danger' %}
-{% elif raw_key == 'full' or raw_key == 'unavailable' %}
-  {% set default_label = 'Hết phòng' %}
-  {% set default_cls = 'gl-chip--danger' %}
-{% elif raw_key == 'cancelled' or raw_key == 'canceled' %}
-  {% set default_label = 'Đã hủy' %}
-  {% set default_cls = 'gl-chip--danger' %}
-{% elif raw_key == 'checked_out' %}
-  {% set default_label = 'Đã trả phòng' %}
-  {% set default_cls = 'gl-chip--neutral' %}
-{% else %}
-  {% set default_label = chip_state | default('') %}
-  {% set default_cls = 'gl-chip--neutral' %}
-{% endif %}
-{% set final_label = chip_label if (chip_label is defined and chip_label) else default_label %}
-{% set final_cls = chip_class if (chip_class is defined and chip_class) else default_cls %}
+{% set meta = (chip_state or chip_label or '') | status_chip_meta %}
+{% set final_label = chip_label if chip_label else meta.label %}
+{% set final_cls = chip_class if chip_class else meta.cls %}
 {% if final_label %}
 <span class="gl-chip {{ final_cls }}">{{ final_label }}</span>
 {% endif %}

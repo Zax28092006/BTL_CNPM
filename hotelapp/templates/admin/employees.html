@@ -1,12 +1,9 @@
 {% extends 'staff/base_staff.html' %}
 
 {% set active_staff_nav = 'a05' %}
-{% set is_emp_admin = current_user is defined and current_user.is_authenticated and (current_user.role is defined and (current_user.role.name == 'ADMIN' if current_user.role.name is defined else current_user.role == 'ADMIN')) %}
-{% set can_view_admin = is_admin_authorized | default(is_emp_admin) %}
-{% set filter_url = employees_url | default('') %}
-{% set create_url = employee_create_url | default('') %}
-{% set current_kw = (request.args.get('kw', '') if request is defined else '') %}
-{% set current_status = (request.args.get('status', '') if request is defined else '') %}
+{% set can_view_admin = is_admin_authorized or (current_user.is_authenticated and (current_user.role.name == 'ADMIN' if (current_user.role and current_user.role.name) else current_user.role == 'ADMIN')) %}
+{% set current_kw = request.args.get('kw', '') %}
+{% set current_status = request.args.get('status', '') %}
 {% set roles_list = employee_roles | default([
   {'value': 'STAFF', 'label': 'Nhân viên lễ tân'},
   {'value': 'ADMIN', 'label': 'Quản trị viên'}
@@ -25,7 +22,7 @@
   <button id="openAddEmployeeBtn"
           type="button"
           class="btn btn-primary gl-btn gl-btn--sm"
-          data-gl-create-url="{{ create_url }}">
+          data-gl-create-url="{{ employee_create_url | default('') }}">
     + Thêm nhân viên
   </button>
   {% endif %}
@@ -38,14 +35,14 @@
   <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đến trang đăng nhập</a>
 </div>
 {% else %}
-  {% if employee_message is defined and employee_message %}
+  {% if employee_message %}
   <div class="gl-alert gl-alert--success mb-4" role="status">{{ employee_message }}</div>
   {% endif %}
-  {% if employee_error is defined and employee_error %}
+  {% if employee_error %}
   <div class="gl-alert gl-alert--danger mb-4" role="alert">{{ employee_error }}</div>
   {% endif %}
 
-  {% if temp_password is defined and temp_password %}
+  {% if temp_password %}
   <div class="gl-alert gl-alert--success mb-4" role="status">
     <div class="gl-alert__title">Mật khẩu tạm thời đã được tạo</div>
     <p class="mb-2">
@@ -56,7 +53,7 @@
   </div>
   {% endif %}
 
-  <form id="a05FilterForm" class="gl-toolbar row g-2 align-items-end" method="get" action="{{ filter_url }}" novalidate>
+  <form id="a05FilterForm" class="gl-toolbar row g-2 align-items-end" method="get" action="{{ employees_url | default('') }}" novalidate>
     <div class="col-12 col-md-5">
       <label class="gl-label" for="a05SearchKw">Từ khóa tìm kiếm</label>
       <input id="a05SearchKw" name="kw" type="search" class="form-control gl-input" value="{{ current_kw }}" placeholder="Họ tên, email hoặc tên đăng nhập">
@@ -78,7 +75,7 @@
     Chức năng lọc danh sách tài khoản nhân viên hiện đang được cập nhật.
   </div>
 
-  {% if employees is defined and employees %}
+  {% if employees %}
   <div class="gl-table-wrap">
     <p id="a05ScrollHint" class="gl-table-scroll-hint" hidden>Bảng có 7 cột — kéo ngang để xem thêm.</p>
     <div class="gl-table-scroll" data-gl-table-scroll data-gl-scroll-hint="a05ScrollHint" tabindex="0" role="region" aria-label="Danh sách tài khoản nhân viên">

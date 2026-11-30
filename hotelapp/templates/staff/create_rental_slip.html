@@ -1,11 +1,8 @@
 {% extends 'staff/base_staff.html' %}
 
 {% set active_staff_nav = 's02' %}
-{% set can_view_staff = is_staff_authorized | default(false) %}
-{% set max_guest_limit = max_guests if (max_guests is defined and max_guests) else 3 %}
-{% set booked_action = create_from_booking_url | default('') %}
-{% set walkin_action = create_walkin_url | default('') %}
-{% set cancel_href = booking_lookup_url if (booking_lookup_url is defined and booking_lookup_url) else url_for('index') %}
+{% set max_guest_limit = max_guests or 3 %}
+{% set cancel_href = booking_lookup_url or url_for('index') %}
 
 {% block title %}Lập phiếu thuê phòng (S02) — The Valentia Hotel &amp; Suites{% endblock %}
 {% block topbar_area %}Nghiệp vụ Lễ tân{% endblock %}
@@ -22,16 +19,16 @@
   </div>
 </div>
 
-{% if not can_view_staff %}
+{% if not is_staff_authorized %}
 <div class="gl-alert gl-alert--info" role="status">
   <div class="gl-alert__title">Yêu cầu quyền Nhân viên lễ tân</div>
   <p class="mb-2">Vui lòng đăng nhập bằng tài khoản Nhân viên hoặc Quản trị viên để lập phiếu thuê phòng.</p>
   <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đến trang đăng nhập</a>
 </div>
 {% else %}
-  {% if slip_error is defined and slip_error %}
+  {% if slip_error %}
   <div class="gl-alert gl-alert--danger mb-4" role="alert">{{ slip_error }}</div>
-  {% elif slip_success is defined and slip_success %}
+  {% elif slip_success %}
   <div class="gl-alert gl-alert--success mb-4" role="status">{{ slip_success }}</div>
   {% endif %}
 
@@ -56,13 +53,13 @@
     <div class="col-12 col-xl-8">
 
       <section id="flowBookedPanel" role="tabpanel" {{ 'hidden' if (flow_mode | default('booked')) != 'booked' else '' }}>
-        {% if selected_booking is defined and selected_booking %}
+        {% if selected_booking %}
         <div id="s02BookedUnavailable" class="gl-alert gl-alert--info mb-3" role="status" tabindex="-1" hidden>
           <div class="gl-alert__title">Chưa thể hoàn tất lập phiếu thuê</div>
           <p class="mb-0">Chức năng xác nhận lập phiếu từ phiếu đặt trước hiện đang được cập nhật.</p>
         </div>
 
-        <form id="bookedRentalForm" class="gl-panel" method="post" action="{{ booked_action }}" novalidate>
+        <form id="bookedRentalForm" class="gl-panel" method="post" action="{{ create_from_booking_url | default('') }}" novalidate>
           <input type="hidden" name="booking_id" value="{{ selected_booking.id }}">
           <h2 class="h3 mb-3">Thông tin từ phiếu đặt {{ selected_booking.code | default('') }}</h2>
           <div class="gl-folio__row gl-folio__row--dotted">
@@ -85,7 +82,7 @@
         {% else %}
           {% set empty_title = 'Chưa chọn phiếu đặt phòng' %}
           {% set empty_desc = 'Vui lòng tra cứu và chọn một phiếu đặt hợp lệ từ màn hình Tra cứu đặt phòng trước khi lập phiếu.' %}
-          {% set empty_cta_label = 'Sang Tra cứu đặt phòng' if booking_lookup_url is defined and booking_lookup_url else '' %}
+          {% set empty_cta_label = 'Sang Tra cứu đặt phòng' if booking_lookup_url else '' %}
           {% set empty_cta_href = booking_lookup_url | default('') %}
           {% include 'partials/_empty_state.html' %}
         {% endif %}
@@ -105,7 +102,7 @@
         <form id="walkInRentalForm"
               class="gl-panel"
               method="post"
-              action="{{ walkin_action }}"
+              action="{{ create_walkin_url | default('') }}"
               data-gl-max-guests="{{ max_guest_limit }}"
               novalidate>
           <input id="walkInGuestsJson" type="hidden" name="guests_json" value="">
@@ -200,7 +197,7 @@
     <aside class="col-12 col-xl-4" aria-label="Lưu ý lập phiếu thuê">
       <div class="gl-folio">
         <h2 class="h3 mb-3">Tóm tắt quy định lập phiếu</h2>
-        {% if quote_data is defined and quote_data %}
+        {% if quote_data %}
         <div class="gl-folio__row gl-folio__row--total">
           <span class="gl-folio__label">Tạm tính</span>
           <span class="gl-folio__total-value price-value">{{ quote_data.total_display }}</span>

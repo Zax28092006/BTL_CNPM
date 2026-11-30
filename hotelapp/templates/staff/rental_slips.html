@@ -1,12 +1,8 @@
 {% extends 'staff/base_staff.html' %}
 
 {% set active_staff_nav = 's03' %}
-{% set can_view_staff = is_staff_authorized | default(false) %}
-{% set filter_url = rental_slips_url | default('') %}
-{% set current_kw = (request.args.get('kw', '') if request is defined else '') %}
-{% set current_checkin = (request.args.get('checkin_date', '') if request is defined else '') %}
-{% set current_rental_status = (request.args.get('rental_status', '') if request is defined else '') %}
-{% set current_payment_status = (request.args.get('payment_status', '') if request is defined else '') %}
+{% set current_rental_status = request.args.get('rental_status', '') %}
+{% set current_payment_status = request.args.get('payment_status', '') %}
 
 {% block title %}Danh sách phiếu thuê (S03) — The Valentia Hotel &amp; Suites{% endblock %}
 {% block topbar_area %}Nghiệp vụ Lễ tân{% endblock %}
@@ -23,17 +19,17 @@
   </div>
 </div>
 
-{% if not can_view_staff %}
+{% if not is_staff_authorized %}
 <div class="gl-alert gl-alert--info" role="status">
   <div class="gl-alert__title">Yêu cầu quyền Nhân viên lễ tân</div>
   <p class="mb-2">Vui lòng đăng nhập bằng tài khoản Nhân viên hoặc Quản trị viên để xem danh sách phiếu thuê.</p>
   <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đến trang đăng nhập</a>
 </div>
 {% else %}
-  <form id="s03FilterForm" class="gl-toolbar row g-2 align-items-end" method="get" action="{{ filter_url }}" novalidate>
+  <form id="s03FilterForm" class="gl-toolbar row g-2 align-items-end" method="get" action="{{ rental_slips_url | default('') }}" novalidate>
     <div class="col-12 col-md-3">
       <label class="gl-label" for="s03Kw">Từ khóa</label>
-      <input id="s03Kw" name="kw" type="search" class="form-control gl-input" value="{{ current_kw }}" placeholder="Mã phiếu, tên khách hoặc phòng">
+      <input id="s03Kw" name="kw" type="search" class="form-control gl-input" value="{{ request.args.get('kw', '') }}" placeholder="Mã phiếu, tên khách hoặc phòng">
     </div>
     <div class="col-12 col-sm-6 col-md-3">
       <label class="gl-label" for="s03DateDisplay">Ngày nhận phòng</label>
@@ -52,7 +48,7 @@
           </svg>
         </button>
       </div>
-      <input id="s03Date" name="checkin_date" type="hidden" value="{{ current_checkin }}">
+      <input id="s03Date" name="checkin_date" type="hidden" value="{{ request.args.get('checkin_date', '') }}">
     </div>
     <div class="col-6 col-sm-6 col-md-2">
       <label class="gl-label" for="s03Status">Tình trạng thuê</label>
@@ -81,9 +77,9 @@
     Chức năng lọc danh sách phiếu thuê hiện đang được cập nhật.
   </div>
 
-  {% if slips_error is defined and slips_error %}
+  {% if slips_error %}
   <div class="gl-alert gl-alert--danger" role="alert">{{ slips_error }}</div>
-  {% elif rental_slips is defined and rental_slips %}
+  {% elif rental_slips %}
   <div class="gl-table-wrap">
     <p id="s03ScrollHint" class="gl-table-scroll-hint" hidden>Bảng có 7 cột — kéo ngang để xem thêm.</p>
     <div class="gl-table-scroll" data-gl-table-scroll data-gl-scroll-hint="s03ScrollHint" tabindex="0" role="region" aria-label="Danh sách phiếu thuê phòng">

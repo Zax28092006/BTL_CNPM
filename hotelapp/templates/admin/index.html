@@ -2,19 +2,11 @@
 {% from 'partials/_room_gallery_manifest.html' import room_assets_by_number %}
 
 {% set active_staff_nav = 'a01' %}
-{% set is_emp_admin = current_user is defined and current_user.is_authenticated and (current_user.role is defined and (current_user.role.name == 'ADMIN' if current_user.role.name is defined else current_user.role == 'ADMIN')) %}
-{% set can_view_admin = is_admin_authorized | default(is_emp_admin) %}
-{% set filter_url = admin_rooms_url | default('') %}
-{% set create_url = room_create_url | default('') %}
-{% set upload_url = room_gallery_upload_url | default('') %}
-{% set price_save_url = room_price_update_url | default('') %}
-{% set promo_save_url = promotion_create_url | default('') %}
-{% set supports_extended = admin_supports_extended_room_fields | default(false) %}
-{% set current_kw = (request.args.get('kw', '') if request is defined else '') %}
-{% set current_state = (request.args.get('state', '') if request is defined else '') %}
-{% set current_tier = (request.args.get('tier', '') if request is defined else '') %}
+{% set can_view_admin = is_admin_authorized or (current_user.is_authenticated and (current_user.role.name == 'ADMIN' if (current_user.role and current_user.role.name) else current_user.role == 'ADMIN')) %}
+{% set current_kw = request.args.get('kw', '') %}
+{% set current_state = request.args.get('state', '') %}
+{% set current_tier = request.args.get('tier', '') %}
 {% set rooms_list = rooms | default([]) %}
-{% set promos_list = promotions | default([]) %}
 {% set default_room_codes = ['301', '302', '303', '201', '202', '203', '101', '102', '103'] %}
 
 {% block title %}Quản lý phòng, giá &amp; ưu đãi (A01) — The Valentia Hotel &amp; Suites{% endblock %}
@@ -30,7 +22,7 @@
   <button id="openAddRoomBtn"
           type="button"
           class="btn btn-primary gl-btn gl-btn--sm"
-          data-gl-create-url="{{ create_url }}">
+          data-gl-create-url="{{ room_create_url | default('') }}">
     + Thêm phòng
   </button>
   {% endif %}
@@ -43,15 +35,15 @@
   <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đến trang đăng nhập</a>
 </div>
 {% else %}
-  {% if admin_message is defined and admin_message %}
+  {% if admin_message %}
   <div class="gl-alert gl-alert--success mb-4" role="status">{{ admin_message }}</div>
   {% endif %}
-  {% if delete_error is defined and delete_error %}
+  {% if delete_error %}
   <div class="gl-alert gl-alert--danger mb-4" role="alert">
     <div class="gl-alert__title">Không thể xóa phòng</div>
     <p class="mb-0">{{ delete_error }}</p>
   </div>
-  {% elif admin_error is defined and admin_error %}
+  {% elif admin_error %}
   <div class="gl-alert gl-alert--danger mb-4" role="alert">{{ admin_error }}</div>
   {% endif %}
 
@@ -63,7 +55,7 @@
   </div>
 
   <section id="a01TabRooms" role="tabpanel" aria-labelledby="a01TabBtnRooms" class="mb-4">
-    <form id="a01FilterForm" class="gl-toolbar row g-2 align-items-end" method="get" action="{{ filter_url }}" novalidate>
+    <form id="a01FilterForm" class="gl-toolbar row g-2 align-items-end" method="get" action="{{ admin_rooms_url | default('') }}" novalidate>
       <div class="col-12 col-md-4">
         <label class="gl-label" for="a01SearchKw">Mã phòng / Tên phòng</label>
         <input id="a01SearchKw" name="kw" type="search" class="form-control gl-input" value="{{ current_kw }}" placeholder="Tìm theo mã hoặc tên phòng (vd: 101)">
@@ -122,18 +114,10 @@
             {% for r in rooms_list %}
             {% set rnum = r | room_number %}
             {% set asset_entry = room_assets_by_number[rnum] if (rnum and rnum in room_assets_by_number) else none %}
-            {% set thumb_url = r.image_url if (r.image_url is defined and r.image_url) else (asset_entry.cover if asset_entry else '') %}
-            {% set rp_is_ref = r.is_reference | default(false) %}
-            {% set rp_orig = r.original_price if (r.original_price is defined and r.original_price is not none) else (r.list_price if (r.list_price is defined and r.list_price is not none) else (r.price if (r.price is defined and r.price is not none) else none)) %}
-            {% set rp_has_price = (not rp_is_ref) and (rp_orig is not none) and ((rp_orig | float) > 0) %}
-            {% set rp_final_raw = r.final_price if (r.final_price is defined and r.final_price is not none) else (r.discounted_price if (r.discounted_price is defined and r.discounted_price is not none) else none) %}
-            {% set rp_pct = r.discount_percent if (r.discount_percent is defined and r.discount_percent is not none) else 0 %}
-            {% set rp_status = (r.promotion_status | default('')) | string | lower | trim %}
-            {% set rp_promo_name = (r.promotion_name | default('')) | string | trim %}
-            {% set rp_has_promo = rp_has_price and (rp_final_raw is not none) and ((rp_final_raw | float) > 0) and ((rp_final_raw | float) < (rp_orig | float)) and ((rp_pct | float) > 0) and (rp_status == 'active' or rp_status == '') %}
-            {% set rp_final = (rp_final_raw | float) if rp_has_promo else ((rp_orig | float) if rp_has_price else 0) %}
+            {% set thumb_url = r.image_url or (asset_entry.cover if asset_entry else '') %}
+            {% set rp = r | room_pricing %}
             <tr>
-              <td class="gl-col-sticky fw-semibold gl-tabular">{{ r.room_number | default(rnum if rnum else r.id) }}</td>
+              <td class="gl-col-sticky fw-semibold gl-tabular">{{ r.room_number | default(rnum or r.id) }}</td>
               <td>
                 <div class="fw-semibold">{{ r.name }}</div>
                 <div class="gl-helper mt-0 mb-0">{{ r.type_name | default(r.tier_label | default('—')) }}</div>
@@ -146,32 +130,32 @@
                 {% endif %}
               </td>
               <td class="table-numeric price-value">
-                {% if rp_has_price %}
-                  {% if rp_has_promo %}
-                  <del class="gl-price-original">{{ "{:,.0f}".format(rp_orig | float).replace(",", ".") }}đ</del>
+                {% if rp.has_price %}
+                  {% if rp.has_active_promo %}
+                  <del class="gl-price-original">{{ rp.original_price | format_vnd }}</del>
                   {% else %}
-                  {{ "{:,.0f}".format(rp_orig | float).replace(",", ".") }}đ
+                  {{ rp.original_price | format_vnd }}
                   {% endif %}
                 {% else %}
                   {{ r.price_display | default('—') }}
                 {% endif %}
               </td>
               <td>
-                {% if rp_has_promo %}
-                  <span class="gl-promo-badge gl-tabular">-{{ "%.0f"|format(rp_pct | float) }}%</span>
-                  {% if rp_promo_name %}
-                  <div class="gl-helper mt-1 mb-0">{{ rp_promo_name }}</div>
+                {% if rp.has_active_promo %}
+                  <span class="gl-promo-badge gl-tabular">-{{ "%.0f"|format(rp.discount_percent) }}%</span>
+                  {% if rp.promo_name %}
+                  <div class="gl-helper mt-1 mb-0">{{ rp.promo_name }}</div>
                   {% endif %}
-                {% elif rp_status in ['expired', 'ended'] %}
+                {% elif rp.raw_status in ['expired', 'ended'] %}
                   <span class="gl-chip gl-chip--neutral">Hết hạn</span>
                 {% else %}
                   <span class="gl-helper mb-0">Không có</span>
                 {% endif %}
               </td>
               <td class="table-numeric price-value">
-                {% if rp_has_price %}
-                  <span class="{{ 'gl-price-current--promo' if rp_has_promo else '' }}">
-                    {{ "{:,.0f}".format(rp_final).replace(",", ".") }}đ/đêm
+                {% if rp.has_price %}
+                  <span class="{{ 'gl-price-current--promo' if rp.has_active_promo else '' }}">
+                    {{ rp.final_price | format_vnd }}/đêm
                   </span>
                 {% else %}
                   —
@@ -223,7 +207,7 @@
         <h2 class="h3 mb-1">Thêm phòng mới &amp; Quản lý gallery ảnh</h2>
         <p class="gl-helper mb-0">Điền thông tin phòng và chuẩn bị bộ ảnh trước khi lưu.</p>
       </div>
-      {% if not create_url %}
+      {% if not room_create_url %}
       <span class="gl-chip gl-chip--warning">Chưa kết nối lưu phòng</span>
       {% endif %}
     </div>
@@ -234,11 +218,11 @@
 
     <form id="a01CreateRoomForm"
           method="post"
-          action="{{ create_url }}"
+          action="{{ room_create_url | default('') }}"
           enctype="multipart/form-data"
-          data-gl-create-url="{{ create_url }}"
-          data-gl-upload-url="{{ upload_url }}"
-          data-gl-supports-extended-fields="{{ 'true' if supports_extended else 'false' }}"
+          data-gl-create-url="{{ room_create_url | default('') }}"
+          data-gl-upload-url="{{ room_gallery_upload_url | default('') }}"
+          data-gl-supports-extended-fields="{{ 'true' if admin_supports_extended_room_fields else 'false' }}"
           novalidate>
       <div class="row g-3">
         <div class="col-12 col-sm-4 col-lg-3">
@@ -330,7 +314,7 @@
         <h2 class="h3 mb-1">Quản lý giá niêm yết theo phòng</h2>
         <p class="gl-helper mb-0">Cập nhật đơn giá từng phòng độc lập (VNĐ/đêm).</p>
       </div>
-      {% if not price_save_url %}
+      {% if not room_price_update_url %}
       <span class="gl-chip gl-chip--warning">Chưa kết nối cập nhật giá</span>
       {% endif %}
     </div>
@@ -340,8 +324,8 @@
 
     <form id="a01PriceForm"
           method="post"
-          action="{{ price_save_url }}"
-          data-gl-default-action="{{ price_save_url }}"
+          action="{{ room_price_update_url | default('') }}"
+          data-gl-default-action="{{ room_price_update_url | default('') }}"
           novalidate>
       <div class="row g-3 align-items-end">
         <div class="col-12 col-md-4">
@@ -350,13 +334,12 @@
             <option value="">Chọn phòng từ danh sách</option>
             {% if rooms_list %}
               {% for r in rooms_list %}
-              {% set rp_orig = r.original_price if (r.original_price is defined and r.original_price is not none) else (r.list_price if (r.list_price is defined and r.list_price is not none) else (r.price if (r.price is defined and r.price is not none) else none)) %}
-              {% set rp_has_price = (not (r.is_reference | default(false))) and (rp_orig is not none) and ((rp_orig | float) > 0) %}
+              {% set rp = r | room_pricing %}
               <option value="{{ r.id | default(r.room_number) }}"
                       data-gl-room-number="{{ r.room_number | default(r | room_number) }}"
                       data-gl-type-name="{{ r.type_name | default('') }}"
-                      data-gl-current-price="{{ (rp_orig | float) if rp_has_price else '' }}"
-                      data-gl-price-url="{{ r.price_update_url | default(price_save_url) }}">
+                      data-gl-current-price="{{ rp.original_price if rp.has_price else '' }}"
+                      data-gl-price-url="{{ r.price_update_url | default(room_price_update_url | default('')) }}">
                 {{ r.name }}{% if r.type_name %} ({{ r.type_name }}){% endif %}
               </option>
               {% endfor %}
@@ -405,12 +388,12 @@
           <h2 class="h3 mb-1">Chương trình ưu đãi đang cấu hình</h2>
           <p class="gl-helper mb-0">Ưu đãi được áp dụng trực tiếp từ dữ liệu hệ thống; không cộng dồn nhiều ưu đãi.</p>
         </div>
-        {% if not promo_save_url %}
+        {% if not promotion_create_url %}
         <span class="gl-chip gl-chip--warning">Chưa kết nối ưu đãi</span>
         {% endif %}
       </div>
 
-      {% if promos_list %}
+      {% if promotions %}
       <div class="gl-table-wrap">
         <div class="gl-table-scroll" tabindex="0" role="region" aria-label="Danh sách chương trình ưu đãi">
           <table class="gl-table gl-table--staff">
@@ -425,7 +408,7 @@
               </tr>
             </thead>
             <tbody>
-              {% for pr in promos_list %}
+              {% for pr in promotions %}
               <tr>
                 <td class="fw-semibold">{{ pr.name }}</td>
                 <td class="table-numeric"><span class="gl-promo-badge gl-tabular">-{{ "%.0f"|format(pr.discount_percent | float) }}%</span></td>
@@ -472,8 +455,8 @@
 
       <form id="a01PromoForm"
             method="post"
-            action="{{ promo_save_url }}"
-            data-gl-default-action="{{ promo_save_url }}"
+            action="{{ promotion_create_url | default('') }}"
+            data-gl-default-action="{{ promotion_create_url | default('') }}"
             data-gl-rooms='{{ rooms_list | tojson }}'
             novalidate>
         <div class="row g-3">
@@ -586,22 +569,22 @@
           <tr>
             <td>Thêm phòng mới (model cơ bản)</td>
             <td><code>room_create_url</code></td>
-            <td>{{ 'Đã kết nối' if create_url else 'Chưa kết nối' }}</td>
+            <td>{{ 'Đã kết nối' if room_create_url else 'Chưa kết nối' }}</td>
           </tr>
           <tr>
             <td>Cập nhật giá niêm yết theo phòng</td>
             <td><code>room_price_update_url</code> / <code>room.price_update_url</code></td>
-            <td>{{ 'Đã kết nối' if price_save_url else 'Chưa kết nối' }}</td>
+            <td>{{ 'Đã kết nối' if room_price_update_url else 'Chưa kết nối' }}</td>
           </tr>
           <tr>
             <td>Tạo / Sửa / Bật tắt ưu đãi</td>
             <td><code>promotion_create_url</code>, <code>toggle_url</code></td>
-            <td>{{ 'Đã kết nối' if promo_save_url else 'Chưa kết nối' }}</td>
+            <td>{{ 'Đã kết nối' if promotion_create_url else 'Chưa kết nối' }}</td>
           </tr>
           <tr>
             <td>Upload &amp; lưu thứ tự gallery ảnh phòng</td>
             <td><code>room_gallery_upload_url</code></td>
-            <td>{{ 'Đã kết nối' if upload_url else 'Chưa kết nối' }}</td>
+            <td>{{ 'Đã kết nối' if room_gallery_upload_url else 'Chưa kết nối' }}</td>
           </tr>
         </tbody>
       </table>
@@ -623,7 +606,7 @@
     <form id="roomEditorForm"
           method="post"
           action=""
-          data-gl-supports-extended-fields="{{ 'true' if supports_extended else 'false' }}"
+          data-gl-supports-extended-fields="{{ 'true' if admin_supports_extended_room_fields else 'false' }}"
           novalidate>
       <div class="row g-3">
         <div class="col-12">

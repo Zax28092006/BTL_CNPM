@@ -14,18 +14,18 @@
     </div>
   </div>
 
-  {% if not (current_user is defined and current_user.is_authenticated) %}
+  {% if not current_user.is_authenticated %}
   <div class="gl-alert gl-alert--info" role="status">
     <div class="gl-alert__title">Yêu cầu đăng nhập</div>
     <p class="mb-2">Vui lòng đăng nhập để xem thông tin phiếu thuê phòng của bạn.</p>
     <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đăng nhập</a>
   </div>
-  {% elif slips_error is defined and slips_error %}
+  {% elif slips_error %}
   <div class="gl-alert gl-alert--danger" role="alert">
     <div class="gl-alert__title">Không tải được phiếu thuê phòng</div>
     <p class="mb-0">{{ slips_error }}</p>
   </div>
-  {% elif rental_slips is defined and rental_slips %}
+  {% elif rental_slips %}
   <div class="gl-record-list">
     {% for slip in rental_slips %}
     <section class="gl-panel" aria-label="Phiếu thuê {{ slip.code | default(loop.index) }}">
@@ -55,7 +55,7 @@
         {% endif %}
       </div>
 
-      {% if slip.guests is defined and slip.guests %}
+      {% if slip.guests %}
       {% set hint_id = 'c03ScrollHint' ~ loop.index %}
       <div class="gl-table-wrap">
         <p id="{{ hint_id }}" class="gl-table-scroll-hint" hidden>Bảng có 5 cột — kéo ngang để xem thêm.</p>

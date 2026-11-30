@@ -1,17 +1,15 @@
 {% set is_reference = card.is_reference | default(false) %}
-{% set raw_state_key = (card.availability_state | default(card.availability_label | default(''))) | string | lower | trim %}
+{% set raw_state_key = (card.availability_state or card.availability_label or '') | string | lower | trim %}
 {% set mapped_status = status_map[raw_state_key] if (status_map and raw_state_key in status_map) else none %}
 {% set badge_label = mapped_status.label if mapped_status else (card.availability_label | default('')) %}
 {% set badge_cls = mapped_status.cls if mapped_status else (card.availability_chip_class | default('gl-chip--neutral')) %}
 {% set is_bookable = (not is_reference) and (raw_state_key not in ['full', 'fully_booked', 'unavailable', 'maintenance']) %}
-{% set night_count = search_summary.nights if (search_summary is defined and search_summary and search_summary.nights) else none %}
-{% set est_total = card.estimated_total if (card.estimated_total is defined and card.estimated_total is not none) else (card.subtotal if (card.subtotal is defined and card.subtotal is not none) else none) %}
-{% set room_gallery = card.images if (card.images is defined and card.images) else ([{'url': card.image_url, 'alt': card.image_alt | default(card.name)}] if card.image_url else []) %}
-{% set cover_url = card.image_url if (card.image_url is defined and card.image_url) else (room_gallery[0].url if room_gallery else '') %}
-{% set has_price = (mode == 'p02' and not is_reference and ((card.original_price is defined and card.original_price is not none) or (card.list_price is defined and card.list_price is not none) or (card.price is defined and card.price is not none))) %}
-{% set effective_booking_url = card.booking_url if (card.booking_url is defined and card.booking_url) else (booking_url_fallback if not is_reference else '') %}
+{% set est_total = card.estimated_total if (card.estimated_total is defined and card.estimated_total is not none) else (card.subtotal | default(none)) %}
+{% set room_gallery = card.images if card.images else ([{'url': card.image_url, 'alt': card.image_alt | default(card.name)}] if card.image_url else []) %}
+{% set cover_url = card.image_url or (room_gallery[0].url if room_gallery else '') %}
+{% set effective_booking_url = card.booking_url or (booking_url_fallback if not is_reference else '') %}
 {% set modal_payload = {
-  'id': card.id if (card.id is defined and card.id is not none) else '',
+  'id': card.id | default(''),
   'room_number': card.room_number | default(''),
   'tier_key': card.tier_key | default(''),
   'type_name': card.type_name | default(''),
@@ -23,22 +21,22 @@
   'gallery_caption': card.gallery_caption | default(''),
   'initial_index': 0,
   'description': card.description | default(''),
-  'size': card.size if (card.size is defined) else none,
-  'guest_count': card.guest_count if (card.guest_count is defined) else none,
+  'size': card.size | default(none),
+  'guest_count': card.guest_count | default(none),
   'bed_type': card.bed_type | default(''),
-  'floor': card.floor if (card.floor is defined and not is_reference) else none,
-  'price': card.price if (not is_reference and card.price is defined and card.price is not none) else none,
-  'original_price': card.original_price if (not is_reference and card.original_price is defined and card.original_price is not none) else none,
-  'list_price': card.list_price if (not is_reference and card.list_price is defined and card.list_price is not none) else none,
-  'final_price': card.final_price if (not is_reference and card.final_price is defined and card.final_price is not none) else none,
-  'discounted_price': card.discounted_price if (not is_reference and card.discounted_price is defined and card.discounted_price is not none) else none,
-  'discount_percent': card.discount_percent if (not is_reference and card.discount_percent is defined and card.discount_percent is not none) else none,
-  'promotion_status': card.promotion_status | default('') if (not is_reference) else '',
-  'promotion_name': card.promotion_name | default('') if (not is_reference) else '',
-  'promotion_condition': card.promotion_condition | default('') if (not is_reference) else '',
-  'savings_amount': card.savings_amount if (not is_reference and card.savings_amount is defined and card.savings_amount is not none) else none,
-  'promotion': card.promotion if (not is_reference and card.promotion is defined and card.promotion is mapping) else none,
-  'price_display': card.price_display | default('') if (not is_reference) else '',
+  'floor': (card.floor | default(none)) if not is_reference else none,
+  'price': (card.price | default(none)) if not is_reference else none,
+  'original_price': (card.original_price | default(none)) if not is_reference else none,
+  'list_price': (card.list_price | default(none)) if not is_reference else none,
+  'final_price': (card.final_price | default(none)) if not is_reference else none,
+  'discounted_price': (card.discounted_price | default(none)) if not is_reference else none,
+  'discount_percent': (card.discount_percent | default(none)) if not is_reference else none,
+  'promotion_status': (card.promotion_status | default('')) if not is_reference else '',
+  'promotion_name': (card.promotion_name | default('')) if not is_reference else '',
+  'promotion_condition': (card.promotion_condition | default('')) if not is_reference else '',
+  'savings_amount': (card.savings_amount | default(none)) if not is_reference else none,
+  'promotion': (card.promotion | default(none)) if (not is_reference and card.promotion is mapping) else none,
+  'price_display': (card.price_display | default('')) if not is_reference else '',
   'base_guest_note': card.base_guest_note | default(''),
   'availability_state': raw_state_key if (not is_reference and search_performed) else '',
   'availability_label': badge_label if (not is_reference and search_performed and badge_label) else '',
@@ -58,7 +56,7 @@
            role="button"
            tabindex="0"
            data-gl-quick-view
-           data-gl-room-id="{{ card.id if (card.id is defined and card.id) else card.room_number }}"
+           data-gl-room-id="{{ card.id or card.room_number }}"
            data-gl-room='{{ modal_payload | tojson }}'
            aria-label="Xem nhanh {{ card.name }}{{ (' — ' ~ card.type_name) if card.type_name else '' }}">
     <div class="gl-home-room-card__media">
@@ -109,16 +107,16 @@
         {% set price_show_status_note = false %}
         {% set price_missing_text = 'Liên hệ lễ tân để kiểm tra giá phòng theo ngày.' %}
         {% include 'partials/_price_display.html' %}
-        {% if has_price %}
+        {% if (card | room_pricing).has_price %}
         <p class="gl-helper mt-1 mb-1">{{ card.base_guest_note | default('Áp dụng cho 2 khách cơ bản') }}</p>
         {% endif %}
-        {% if card.date_rate_note is defined and card.date_rate_note %}
+        {% if card.date_rate_note %}
         <p class="gl-price-meta mb-1">{{ card.date_rate_note }}</p>
         {% endif %}
 
-        {% if not is_reference and search_performed and est_total is not none and night_count %}
+        {% if not is_reference and search_performed and est_total is not none and search_summary and search_summary.nights %}
         <p class="gl-search-card__estimate gl-tabular">
-          Tạm tính <span class="gl-search-card__est-nights" data-checkin="{{ current_checkin }}" data-checkout="{{ current_checkout }}">{{ night_count }} đêm</span>:
+          Tạm tính <span class="gl-search-card__est-nights" data-checkin="{{ current_checkin }}" data-checkout="{{ current_checkout }}">{{ search_summary.nights }} đêm</span>:
           <strong class="price-value">{{ "{:,.0f}".format(est_total).replace(",", ".") }} VNĐ</strong>
         </p>
         {% endif %}

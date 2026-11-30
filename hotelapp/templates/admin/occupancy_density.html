@@ -1,9 +1,7 @@
 {% extends 'staff/base_staff.html' %}
 
 {% set active_staff_nav = 'a04' %}
-{% set is_emp_admin = current_user is defined and current_user.is_authenticated and (current_user.role is defined and (current_user.role.name == 'ADMIN' if current_user.role.name is defined else current_user.role == 'ADMIN')) %}
-{% set can_view_admin = is_admin_authorized | default(is_emp_admin) %}
-{% set report_url = occupancy_report_url | default('') %}
+{% set can_view_admin = is_admin_authorized or (current_user.is_authenticated and (current_user.role.name == 'ADMIN' if (current_user.role and current_user.role.name) else current_user.role == 'ADMIN')) %}
 
 {% block title %}Báo cáo mật độ sử dụng phòng (A04) — The Valentia Hotel &amp; Suites{% endblock %}
 {% block topbar_area %}Quản trị hệ thống{% endblock %}
@@ -14,7 +12,7 @@
     <h1 class="mb-1">Báo cáo mật độ sử dụng phòng</h1>
     <p class="gl-helper mb-0">Theo dõi số ngày thuê và tỉ lệ sử dụng từng phòng theo kỳ báo cáo.</p>
   </div>
-  {% if can_view_admin and occupancy_rows is defined and occupancy_rows %}
+  {% if can_view_admin and occupancy_rows %}
   <button type="button" class="gl-btn gl-btn--sm gl-btn-secondary gl-no-print" data-gl-print-trigger>In báo cáo</button>
   {% endif %}
 </div>
@@ -26,7 +24,7 @@
   <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đến trang đăng nhập</a>
 </div>
 {% else %}
-  <form id="a04ReportForm" class="gl-toolbar row g-2 align-items-end gl-no-print" method="get" action="{{ report_url }}" novalidate>
+  <form id="a04ReportForm" class="gl-toolbar row g-2 align-items-end gl-no-print" method="get" action="{{ occupancy_report_url | default('') }}" novalidate>
     <div class="col-6 col-sm-4 col-md-2">
       <label class="gl-label" for="a04Month">Tháng</label>
       <select id="a04Month" name="month" class="form-select gl-select gl-tabular">
@@ -49,10 +47,10 @@
     Chức năng tra cứu báo cáo mật độ sử dụng phòng hiện đang được cập nhật.
   </div>
 
-  {% if report_error is defined and report_error %}
+  {% if report_error %}
   <div class="gl-alert gl-alert--danger" role="alert">{{ report_error }}</div>
-  {% elif occupancy_rows is defined and occupancy_rows %}
-    {% if occupancy_summary is defined and occupancy_summary %}
+  {% elif occupancy_rows %}
+    {% if occupancy_summary %}
     <div class="gl-kpi-grid">
       {% if occupancy_summary.total_rented_days is defined %}
       <div class="gl-kpi-box">
@@ -100,7 +98,7 @@
             </tbody>
           </table>
         </div>
-        {% if occupancy_formula_note is defined and occupancy_formula_note %}
+        {% if occupancy_formula_note %}
         <p class="gl-helper mt-2 mb-0">{{ occupancy_formula_note }}</p>
         {% endif %}
       </div>

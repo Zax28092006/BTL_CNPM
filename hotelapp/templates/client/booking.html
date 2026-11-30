@@ -3,18 +3,13 @@
 
 {% set active_client_nav = 'booking' %}
 {% set show_client_bottom_nav = false %}
-{% set max_guest_limit = max_guests if (max_guests is defined and max_guests) else 3 %}
+{% set max_guest_limit = max_guests or 3 %}
 {% set submit_action = booking_submit_url | default('') %}
-{% set choose_room_url = room_search_url if (room_search_url is defined and room_search_url) else (url_for('index') ~ '#homeRooms') %}
-{% set is_logged_in = (current_user is defined and current_user.is_authenticated) %}
-{% set pre_name = current_user.name if (is_logged_in and current_user.name) else '' %}
-{% set pre_phone = current_user.phone_number if (is_logged_in and current_user.phone_number) else '' %}
-{% set q_checkin = checkin if (checkin is defined and checkin) else (request.args.get('checkin', '') if request is defined else '') %}
-{% set q_checkout = checkout if (checkout is defined and checkout) else (request.args.get('checkout', '') if request is defined else '') %}
-{% set q_guests = guests if (guests is defined and guests) else (request.args.get('guests', '1') if request is defined else '1') %}
-{% set has_selected_room = (selected_room is defined and selected_room) %}
-{% set has_room_choices = (available_rooms is defined and available_rooms and not has_selected_room) %}
-{% set current_booking_next = request.full_path.rstrip('?') if (request is defined and request.full_path) else '/booking' %}
+{% set choose_room_url = room_search_url or (url_for('index') ~ '#homeRooms') %}
+{% set q_checkin = checkin or request.args.get('checkin', '') %}
+{% set q_checkout = checkout or request.args.get('checkout', '') %}
+{% set q_guests = guests or request.args.get('guests', '1') %}
+{% set has_room_choices = available_rooms and not selected_room %}
 
 {% block title %}Đặt phòng — The Valentia Hotel &amp; Suites{% endblock %}
 
@@ -24,7 +19,7 @@
 
 {% block content %}
 <div class="gl-container gl-container--client">
-  {% if not is_logged_in %}
+  {% if not current_user.is_authenticated %}
   <nav aria-label="Đường dẫn trang" class="mb-3">
     <ol class="gl-breadcrumb mb-0">
       <li><a href="{{ url_for('index') }}">Trang chủ</a></li>
@@ -40,11 +35,11 @@
       Thông tin phòng và thời gian bạn đã chọn sẽ được giữ nguyên sau khi đăng nhập thành công.
     </p>
     <div class="d-flex flex-wrap gap-2">
-      <a class="btn btn-primary gl-btn" href="{{ url_for('login_view', next=current_booking_next, reason='booking') }}">Đăng nhập để tiếp tục</a>
+      <a class="btn btn-primary gl-btn" href="{{ url_for('login_view', next=request.full_path.rstrip('?') if request.full_path else '/booking', reason='booking') }}">Đăng nhập để tiếp tục</a>
       <a class="gl-btn gl-btn-secondary" href="{{ choose_room_url }}">Quay lại xem phòng</a>
     </div>
   </div>
-  {% elif not has_selected_room and not has_room_choices and not (booking_success is defined and booking_success) %}
+  {% elif not selected_room and not has_room_choices and not booking_success %}
   <nav aria-label="Đường dẫn trang" class="mb-3">
     <ol class="gl-breadcrumb mb-0">
       <li><a href="{{ url_for('index') }}">Trang chủ</a></li>
@@ -83,18 +78,18 @@
   <h1 class="mb-2">Đặt phòng</h1>
   <p class="gl-helper mb-4">Mỗi lượt đặt tương ứng một phòng. Trường có dấu <span class="gl-required-mark">*</span> là bắt buộc.</p>
 
-  {% if booking_success is defined and booking_success %}
+  {% if booking_success %}
   <div class="gl-alert gl-alert--success mb-4" role="status">
     <div class="gl-alert__title">Yêu cầu đặt phòng đã được ghi nhận</div>
     <p class="mb-2">
-      {% if booking_code is defined and booking_code %}Mã phiếu đặt: <strong class="gl-tabular">{{ booking_code }}</strong>. {% endif %}
+      {% if booking_code %}Mã phiếu đặt: <strong class="gl-tabular">{{ booking_code }}</strong>. {% endif %}
       {{ booking_success }}
     </p>
-    {% if my_bookings_url is defined and my_bookings_url %}
+    {% if my_bookings_url %}
     <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ my_bookings_url }}">Xem đặt phòng của tôi</a>
     {% endif %}
   </div>
-  {% elif booking_error is defined and booking_error %}
+  {% elif booking_error %}
   <div class="gl-alert gl-alert--danger mb-4" role="alert">
     <div class="gl-alert__title">Không thể gửi yêu cầu đặt phòng</div>
     <p class="mb-0">{{ booking_error }}</p>
@@ -113,7 +108,7 @@
             action="{{ submit_action }}"
             data-gl-submit-url="{{ submit_action }}"
             data-gl-quote-url="{{ booking_quote_url | default('') }}"
-            data-gl-initial-quote-key="{{ (selected_room.id ~ '|' ~ q_checkin ~ '|' ~ q_checkout ~ '|' ~ q_guests) if (has_selected_room and quote_data is defined and quote_data) else '' }}"
+            data-gl-initial-quote-key="{{ (selected_room.id ~ '|' ~ q_checkin ~ '|' ~ q_checkout ~ '|' ~ q_guests) if (selected_room and quote_data) else '' }}"
             data-gl-max-guests="{{ max_guest_limit }}"
             data-gl-booking-date="{{ booking_date | default('') }}"
             data-gl-max-checkin-date="{{ max_check_in_date | default('') }}"
@@ -125,25 +120,25 @@
           <h2 id="step1Title" class="mb-3">Bước 1: Hạng phòng và thời gian lưu trú</h2>
 
           <div class="row g-3">
-            {% if has_selected_room %}
+            {% if selected_room %}
             {% set sel_rnum = selected_room | room_number %}
             {% set sel_asset = room_assets_by_number[sel_rnum] if (sel_rnum and sel_rnum in room_assets_by_number) else none %}
             {% set sel_tier_key = selected_room | room_tier_key %}
             {% set sel_manifest = room_gallery_manifest[sel_tier_key] if (sel_tier_key and sel_tier_key in room_gallery_manifest) else none %}
-            {% set sel_thumb = selected_room.image_url if (selected_room.image_url is defined and selected_room.image_url) else (sel_asset.cover if sel_asset else (sel_manifest.cover if sel_manifest else '')) %}
+            {% set sel_thumb = selected_room.image_url or (sel_asset.cover if sel_asset else (sel_manifest.cover if sel_manifest else '')) %}
             {% set sel_pricing_payload = {
               'is_reference': selected_room.is_reference | default(false),
-              'price': selected_room.price if (selected_room.price is defined and selected_room.price is not none) else none,
-              'original_price': selected_room.original_price if (selected_room.original_price is defined and selected_room.original_price is not none) else none,
-              'list_price': selected_room.list_price if (selected_room.list_price is defined and selected_room.list_price is not none) else none,
-              'final_price': selected_room.final_price if (selected_room.final_price is defined and selected_room.final_price is not none) else none,
-              'discounted_price': selected_room.discounted_price if (selected_room.discounted_price is defined and selected_room.discounted_price is not none) else none,
-              'discount_percent': selected_room.discount_percent if (selected_room.discount_percent is defined and selected_room.discount_percent is not none) else none,
+              'price': selected_room.price | default(none),
+              'original_price': selected_room.original_price | default(none),
+              'list_price': selected_room.list_price | default(none),
+              'final_price': selected_room.final_price | default(none),
+              'discounted_price': selected_room.discounted_price | default(none),
+              'discount_percent': selected_room.discount_percent | default(none),
               'promotion_status': selected_room.promotion_status | default(''),
               'promotion_name': selected_room.promotion_name | default(''),
               'promotion_condition': selected_room.promotion_condition | default(''),
-              'savings_amount': selected_room.savings_amount if (selected_room.savings_amount is defined and selected_room.savings_amount is not none) else none,
-              'promotion': selected_room.promotion if (selected_room.promotion is defined and selected_room.promotion is mapping) else none
+              'savings_amount': selected_room.savings_amount | default(none),
+              'promotion': selected_room.promotion if selected_room.promotion is mapping else none
             } %}
             <div class="col-12">
               <input id="c01SelectedRoomId"
@@ -198,30 +193,23 @@
                 {% for r in available_rooms %}
                 {% set opt_pricing = {
                   'is_reference': r.is_reference | default(false),
-                  'price': r.price if (r.price is defined and r.price is not none) else none,
-                  'original_price': r.original_price if (r.original_price is defined and r.original_price is not none) else none,
-                  'list_price': r.list_price if (r.list_price is defined and r.list_price is not none) else none,
-                  'final_price': r.final_price if (r.final_price is defined and r.final_price is not none) else none,
-                  'discounted_price': r.discounted_price if (r.discounted_price is defined and r.discounted_price is not none) else none,
-                  'discount_percent': r.discount_percent if (r.discount_percent is defined and r.discount_percent is not none) else none,
+                  'price': r.price | default(none),
+                  'original_price': r.original_price | default(none),
+                  'list_price': r.list_price | default(none),
+                  'final_price': r.final_price | default(none),
+                  'discounted_price': r.discounted_price | default(none),
+                  'discount_percent': r.discount_percent | default(none),
                   'promotion_status': r.promotion_status | default(''),
                   'promotion_name': r.promotion_name | default(''),
-                  'savings_amount': r.savings_amount if (r.savings_amount is defined and r.savings_amount is not none) else none,
-                  'promotion': r.promotion if (r.promotion is defined and r.promotion is mapping) else none
+                  'savings_amount': r.savings_amount | default(none),
+                  'promotion': r.promotion if r.promotion is mapping else none
                 } %}
-                {% set r_is_ref = r.is_reference | default(false) %}
-                {% set r_orig = r.original_price if (r.original_price is defined and r.original_price is not none) else (r.list_price if (r.list_price is defined and r.list_price is not none) else (r.price if (r.price is defined and r.price is not none) else none)) %}
-                {% set r_has_price = (not r_is_ref) and (r_orig is not none) and ((r_orig | float) > 0) %}
-                {% set r_final_raw = r.final_price if (r.final_price is defined and r.final_price is not none) else (r.discounted_price if (r.discounted_price is defined and r.discounted_price is not none) else none) %}
-                {% set r_pct = r.discount_percent if (r.discount_percent is defined and r.discount_percent is not none) else 0 %}
-                {% set r_status = (r.promotion_status | default('')) | string | lower | trim %}
-                {% set r_has_promo = r_has_price and (r_final_raw is not none) and ((r_final_raw | float) > 0) and ((r_final_raw | float) < (r_orig | float)) and ((r_pct | float) > 0) and (r_status == 'active' or r_status == '') %}
-                {% set r_final = (r_final_raw | float) if r_has_promo else ((r_orig | float) if r_has_price else 0) %}
+                {% set r_p = r | room_pricing %}
                 <option value="{{ r.id }}"
                         data-gl-rate-display="{{ r.price_display | default('') }}"
                         data-gl-pricing='{{ opt_pricing | tojson }}'
-                        {{ 'selected' if (selected_room_id is defined and (selected_room_id | string) == (r.id | string)) else '' }}>
-                  {{ r.name }}{% if r.type_name %} · {{ r.type_name }}{% endif %}{% if r_has_price %} — {{ "{:,.0f}".format(r_final).replace(",", ".") }}đ/đêm{% if r_has_promo %} (-{{ "%.0f"|format(r_pct | float) }}%){% endif %}{% endif %}
+                        {{ 'selected' if (selected_room_id and (selected_room_id | string) == (r.id | string)) else '' }}>
+                  {{ r.name }}{% if r.type_name %} · {{ r.type_name }}{% endif %}{% if r_p.has_price %} — {{ r_p.final_price | format_vnd }}/đêm{% if r_p.has_active_promo %} (-{{ "%.0f"|format(r_p.discount_percent) }}%){% endif %}{% endif %}
                 </option>
                 {% endfor %}
               </select>
@@ -270,7 +258,7 @@
                 <option value="{{ cnt }}" {{ 'selected' if (q_guests | int) == cnt else '' }}>{{ cnt }} khách</option>
                 {% endfor %}
               </select>
-              {% if max_guests is defined and max_guests %}
+              {% if max_guests %}
               <p class="gl-helper">Tối đa {{ max_guest_limit }} khách mỗi phòng.</p>
               {% endif %}
             </div>
@@ -288,12 +276,12 @@
           <div class="row g-3">
             <div class="col-12">
               <label class="gl-label" for="bookerName">Họ tên người đặt <span class="gl-required-mark">*</span></label>
-              <input id="bookerName" name="booker_name" type="text" class="form-control gl-input" value="{{ pre_name }}">
+              <input id="bookerName" name="booker_name" type="text" class="form-control gl-input" value="{{ current_user.name or '' }}">
               <p id="bookerNameError" class="gl-field-error" hidden></p>
             </div>
             <div class="col-12 col-md-6">
               <label class="gl-label" for="bookerPhone">Số điện thoại</label>
-              <input id="bookerPhone" name="booker_phone" type="tel" class="form-control gl-input gl-tabular" value="{{ pre_phone }}">
+              <input id="bookerPhone" name="booker_phone" type="tel" class="form-control gl-input gl-tabular" value="{{ current_user.phone_number or '' }}">
               <p id="bookerPhoneError" class="gl-field-error" hidden></p>
             </div>
             <div class="col-12 col-md-6">
@@ -383,7 +371,7 @@
         <h2 id="folioSummaryTitle" class="mb-3">Tóm tắt đặt phòng</h2>
         <div class="gl-folio__row gl-folio__row--dotted">
           <span class="gl-folio__label">Phòng</span>
-          <span id="summaryRoomName" class="gl-folio__value">{{ selected_room.name if has_selected_room else 'Chưa chọn phòng' }}</span>
+          <span id="summaryRoomName" class="gl-folio__value">{{ selected_room.name if selected_room else 'Chưa chọn phòng' }}</span>
         </div>
         <div class="gl-folio__row gl-folio__row--dotted">
           <span class="gl-folio__label">Ngày nhận phòng</span>
@@ -404,22 +392,9 @@
         <div id="summaryNightlyRateRow" class="gl-folio__row gl-folio__row--dotted">
           <span class="gl-folio__label">Đơn giá mỗi đêm</span>
           <span id="summaryNightlyRate" class="gl-folio__value price-value">
-            {% if has_selected_room %}
-              {% set s_is_ref = selected_room.is_reference | default(false) %}
-              {% set s_orig = selected_room.original_price if (selected_room.original_price is defined and selected_room.original_price is not none) else (selected_room.list_price if (selected_room.list_price is defined and selected_room.list_price is not none) else (selected_room.price if (selected_room.price is defined and selected_room.price is not none) else none)) %}
-              {% set s_has_price = (not s_is_ref) and (s_orig is not none) and ((s_orig | float) > 0) %}
-              {% set s_final_raw = selected_room.final_price if (selected_room.final_price is defined and selected_room.final_price is not none) else (selected_room.discounted_price if (selected_room.discounted_price is defined and selected_room.discounted_price is not none) else none) %}
-              {% set s_pct = selected_room.discount_percent if (selected_room.discount_percent is defined and selected_room.discount_percent is not none) else 0 %}
-              {% set s_status = (selected_room.promotion_status | default('')) | string | lower | trim %}
-              {% set s_has_promo = s_has_price and (s_final_raw is not none) and ((s_final_raw | float) > 0) and ((s_final_raw | float) < (s_orig | float)) and ((s_pct | float) > 0) and (s_status == 'active' or s_status == '') %}
-              {% set s_final = (s_final_raw | float) if s_has_promo else ((s_orig | float) if s_has_price else 0) %}
-            {% else %}
-              {% set s_has_price = false %}
-              {% set s_final = 0 %}
-            {% endif %}
-            {% if has_selected_room and s_has_price %}
-              {{ "{:,.0f}".format(s_final).replace(",", ".") }}đ/đêm
-            {% elif has_selected_room and selected_room.price_display %}
+            {% if selected_room and (selected_room | room_pricing).has_price %}
+              {{ (selected_room | room_pricing).final_price | format_vnd }}/đêm
+            {% elif selected_room and selected_room.price_display %}
               {{ selected_room.price_display }}
             {% else %}
               Chưa có thông tin giá
@@ -440,48 +415,48 @@
           </div>
 
           <div id="c01QuoteLines">
-            {% if quote_data is defined and quote_data %}
-              {% if quote_data.list_price_display is defined and quote_data.list_price_display %}
+            {% if quote_data %}
+              {% if quote_data.list_price_display %}
               <div class="gl-folio__row gl-folio__row--dotted">
                 <span class="gl-folio__label">Giá niêm yết</span>
-                <span class="gl-folio__value price-value {{ 'gl-folio__value--strike' if (quote_data.discount_display is defined and quote_data.discount_display) else '' }}">
+                <span class="gl-folio__value price-value {{ 'gl-folio__value--strike' if quote_data.discount_display else '' }}">
                   {{ quote_data.list_price_display }}
                 </span>
               </div>
               {% endif %}
-              {% if quote_data.discount_display is defined and quote_data.discount_display %}
+              {% if quote_data.discount_display %}
               <div class="gl-folio__row gl-folio__row--dotted">
                 <span class="gl-folio__label">Ưu đãi {{ quote_data.discount_percent_label | default('') }}</span>
                 <span class="gl-folio__value gl-folio__value--discount price-value">{{ quote_data.discount_display }}</span>
               </div>
               {% endif %}
-              {% if quote_data.effective_rate_display is defined and quote_data.effective_rate_display %}
+              {% if quote_data.effective_rate_display %}
               <div class="gl-folio__row gl-folio__row--dotted">
                 <span class="gl-folio__label">Giá thuê sau ưu đãi</span>
-                <span class="gl-folio__value {{ 'gl-folio__value--promo' if (quote_data.discount_display is defined and quote_data.discount_display) else '' }} price-value">
+                <span class="gl-folio__value {{ 'gl-folio__value--promo' if quote_data.discount_display else '' }} price-value">
                   {{ quote_data.effective_rate_display }}
                 </span>
               </div>
               {% endif %}
-              {% if quote_data.nights is defined and quote_data.nights %}
+              {% if quote_data.nights %}
               <div class="gl-folio__row gl-folio__row--dotted">
                 <span class="gl-folio__label">Số đêm</span>
                 <span class="gl-folio__value gl-tabular">{{ quote_data.nights }}</span>
               </div>
               {% endif %}
-              {% if quote_data.room_subtotal_display is defined and quote_data.room_subtotal_display %}
+              {% if quote_data.room_subtotal_display %}
               <div class="gl-folio__row gl-folio__row--dotted">
                 <span class="gl-folio__label">Tiền phòng</span>
                 <span class="gl-folio__value price-value">{{ quote_data.room_subtotal_display }}</span>
               </div>
               {% endif %}
-              {% if quote_data.third_guest_surcharge_display is defined and quote_data.third_guest_surcharge_display %}
+              {% if quote_data.third_guest_surcharge_display %}
               <div class="gl-folio__row gl-folio__row--dotted">
                 <span class="gl-folio__label">Phụ thu khách thứ 3</span>
                 <span class="gl-folio__value price-value">{{ quote_data.third_guest_surcharge_display }}</span>
               </div>
               {% endif %}
-              {% if quote_data.foreign_adjustment_display is defined and quote_data.foreign_adjustment_display %}
+              {% if quote_data.foreign_adjustment_display %}
               <div class="gl-folio__row gl-folio__row--dotted">
                 <span class="gl-folio__label">Hệ số khách nước ngoài (1,5)</span>
                 <span class="gl-folio__value price-value">{{ quote_data.foreign_adjustment_display }}</span>
@@ -500,14 +475,14 @@
             {% endif %}
           </div>
 
-          <p id="c01QuoteFallbackNote" class="gl-helper mt-2 mb-0" {{ 'hidden' if (quote_data is defined and quote_data) else '' }}>
+          <p id="c01QuoteFallbackNote" class="gl-helper mt-2 mb-0" {{ 'hidden' if quote_data else '' }}>
             Tổng chi phí lưu trú sẽ được hệ thống tính toán và xác nhận theo ngày chọn và danh sách khách thực tế.
           </p>
         </div>
         <div class="gl-folio__note">
           <p class="gl-helper mt-0 mb-0">
             Đơn giá áp dụng cho 2 khách cơ bản. Khách thứ 3 phụ thu 25%, phòng có khách nước ngoài nhân hệ số 1,5.
-            {% if policy_page_url is defined and policy_page_url %}
+            {% if policy_page_url %}
             <a href="{{ policy_page_url }}">Xem quy định giá</a>
             {% endif %}
           </p>

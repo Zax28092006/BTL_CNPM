@@ -2,10 +2,9 @@
 
 {% set active_client_nav = 'bookings' %}
 {% set show_client_bottom_nav = true %}
-{% set filter_url = bookings_filter_url | default('') %}
-{% set cur_status = (request.args.get('status', '') if request is defined else '') %}
-{% set cur_pay_status = (request.args.get('payment_status', '') if request is defined else '') %}
-{% set is_filtered = (cur_status or cur_pay_status) %}
+{% set cur_status = request.args.get('status', '') %}
+{% set cur_pay_status = request.args.get('payment_status', '') %}
+{% set is_filtered = cur_status or cur_pay_status %}
 
 {% block title %}Đặt phòng của tôi — The Valentia Hotel &amp; Suites{% endblock %}
 
@@ -18,20 +17,20 @@
     </div>
   </div>
 
-  {% if not (current_user is defined and current_user.is_authenticated) %}
+  {% if not current_user.is_authenticated %}
   <div class="gl-alert gl-alert--info" role="status">
     <div class="gl-alert__title">Yêu cầu đăng nhập</div>
     <p class="mb-2">Vui lòng đăng nhập bằng tài khoản khách hàng để xem danh sách đặt phòng của bạn.</p>
     <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đăng nhập</a>
   </div>
-  {% elif bookings_error is defined and bookings_error %}
+  {% elif bookings_error %}
   <div class="gl-alert gl-alert--danger" role="alert">
     <div class="gl-alert__title">Không tải được danh sách đặt phòng</div>
     <p class="mb-0">{{ bookings_error }}</p>
   </div>
   {% else %}
-    {% if filter_url %}
-    <form class="gl-toolbar row g-2 align-items-end" method="get" action="{{ filter_url }}">
+    {% if bookings_filter_url %}
+    <form class="gl-toolbar row g-2 align-items-end" method="get" action="{{ bookings_filter_url }}">
       <div class="col-12 col-sm-6 col-md-4">
         <label class="gl-label" for="bookingStatusFilter">Trạng thái đặt phòng</label>
         <select id="bookingStatusFilter" name="status" class="form-select gl-select">
@@ -41,7 +40,7 @@
           {% endfor %}
         </select>
       </div>
-      {% if payment_statuses is defined and payment_statuses %}
+      {% if payment_statuses %}
       <div class="col-12 col-sm-6 col-md-4">
         <label class="gl-label" for="bookingPayFilter">Trạng thái thanh toán</label>
         <select id="bookingPayFilter" name="payment_status" class="form-select gl-select">
@@ -58,7 +57,7 @@
     </form>
     {% endif %}
 
-    {% if bookings is defined and bookings %}
+    {% if bookings %}
     <div class="gl-record-list">
       {% for b in bookings %}
       {% set b_state = b.status | default('') %}

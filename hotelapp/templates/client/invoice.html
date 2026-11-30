@@ -2,10 +2,9 @@
 
 {% set active_client_nav = 'invoice' %}
 {% set show_client_bottom_nav = true %}
-{% set all_invoices = invoices if (invoices is defined and invoices is not none) else (invoices_list if (invoices_list is defined and invoices_list is not none) else ([invoice] if (invoice is defined and invoice) else [])) %}
-{% set selected_inv = invoice if (invoice is defined and invoice) else (all_invoices[0] if all_invoices else none) %}
-{% set current_pay_filter = (request.args.get('payment_status', '') if request is defined else '') %}
-{% set filter_url = invoice_filter_url | default('') %}
+{% set all_invoices = invoices if (invoices is defined and invoices is not none) else (invoices_list if (invoices_list is defined and invoices_list is not none) else ([invoice] if invoice else [])) %}
+{% set selected_inv = invoice or (all_invoices[0] if all_invoices else none) %}
+{% set current_pay_filter = request.args.get('payment_status', '') %}
 
 {% block title %}Hóa đơn của tôi — The Valentia Hotel &amp; Suites{% endblock %}
 
@@ -18,26 +17,26 @@
     </div>
   </div>
 
-  {% if not (current_user is defined and current_user.is_authenticated) %}
+  {% if not current_user.is_authenticated %}
   <div class="gl-alert gl-alert--info" role="status">
     <div class="gl-alert__title">Yêu cầu đăng nhập</div>
     <p class="mb-2">Vui lòng đăng nhập bằng tài khoản khách hàng để xem hóa đơn của bạn.</p>
     <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đăng nhập</a>
   </div>
-  {% elif (invoice_error is defined and invoice_error) or (invoices_error is defined and invoices_error) %}
+  {% elif invoice_error or invoices_error %}
   <div id="c04ErrorAlert" class="gl-alert gl-alert--danger" role="alert">
     <div class="gl-alert__title">Không tải được thông tin hóa đơn</div>
-    <p class="mb-0">{{ invoice_error | default(invoices_error) }}</p>
+    <p class="mb-0">{{ invoice_error or invoices_error }}</p>
   </div>
   {% else %}
-    {% if invoice_message is defined and invoice_message %}
+    {% if invoice_message %}
     <div class="gl-alert gl-alert--success mb-4 gl-no-print" role="status">{{ invoice_message }}</div>
     {% endif %}
-    {% if payment_error is defined and payment_error %}
+    {% if payment_error %}
     <div class="gl-alert gl-alert--danger mb-4 gl-no-print" role="alert">{{ payment_error }}</div>
     {% endif %}
 
-    {% if invoices_loading is defined and invoices_loading %}
+    {% if invoices_loading %}
     <div id="c04LoadingState" class="gl-panel mb-4" role="status" aria-live="polite">
       Đang tải danh sách hóa đơn của bạn...
     </div>
@@ -53,13 +52,13 @@
         </div>
 
         <div id="c04PayFilterGroup" class="gl-tab-bar mb-0" role="group" aria-label="Lọc theo trạng thái thanh toán">
-          {% if filter_url %}
+          {% if invoice_filter_url %}
           <a class="gl-btn gl-btn--sm {{ 'btn-primary' if not current_pay_filter else 'gl-btn-secondary' }}"
-             href="{{ filter_url }}">Tất cả</a>
+             href="{{ invoice_filter_url }}">Tất cả</a>
           <a class="gl-btn gl-btn--sm {{ 'btn-primary' if current_pay_filter == 'unpaid' else 'gl-btn-secondary' }}"
-             href="{{ filter_url }}?payment_status=unpaid">Chưa thanh toán</a>
+             href="{{ invoice_filter_url }}?payment_status=unpaid">Chưa thanh toán</a>
           <a class="gl-btn gl-btn--sm {{ 'btn-primary' if current_pay_filter == 'paid' else 'gl-btn-secondary' }}"
-             href="{{ filter_url }}?payment_status=paid">Đã thanh toán</a>
+             href="{{ invoice_filter_url }}?payment_status=paid">Đã thanh toán</a>
           {% else %}
           <button type="button" class="gl-tab-btn {{ 'is-active' if not current_pay_filter else '' }}" data-gl-invoice-filter="all">Tất cả</button>
           <button type="button" class="gl-tab-btn {{ 'is-active' if current_pay_filter == 'unpaid' else '' }}" data-gl-invoice-filter="unpaid">Chưa thanh toán</button>
@@ -109,7 +108,7 @@
               {{ 'Đang xem' if is_sel else 'Xem hóa đơn' }}
             </a>
             {% endif %}
-            {% if pay_state != 'paid' and pay_state != 'completed' and (inv.pay_online_url or (online_payment_url is defined and online_payment_url)) %}
+            {% if pay_state != 'paid' and pay_state != 'completed' and (inv.pay_online_url or online_payment_url) %}
               {% if inv.pay_online_url %}
               <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ inv.pay_online_url }}">Thanh toán</a>
               {% else %}
@@ -163,7 +162,7 @@
           <div class="d-grid gap-2">
             {% set sel_pay_state = selected_inv.payment_status | default('') | lower %}
             {% if sel_pay_state != 'paid' and sel_pay_state != 'completed' %}
-              {% if online_payment_url is defined and online_payment_url %}
+              {% if online_payment_url %}
               <form method="post" action="{{ online_payment_url }}" data-gl-online-pay-form>
                 {% if selected_inv.id %}<input type="hidden" name="invoice_id" value="{{ selected_inv.id }}">{% endif %}
                 {% if selected_inv.code %}<input type="hidden" name="code" value="{{ selected_inv.code }}">{% endif %}
@@ -184,7 +183,7 @@
       {% set empty_title = 'Bạn chưa có hóa đơn nào.' %}
       {% set empty_desc = 'Thông tin hóa đơn sẽ được hiển thị tại đây khi phát sinh từ đặt phòng hoặc phiếu thuê phòng.' %}
       {% set empty_cta_label = 'Xem Đặt phòng của tôi' %}
-      {% set empty_cta_href = client_nav_urls.bookings if (client_nav_urls is defined and client_nav_urls and client_nav_urls.bookings) else url_for('index') %}
+      {% set empty_cta_href = client_nav_urls.bookings if (client_nav_urls and client_nav_urls.bookings) else url_for('index') %}
       {% include 'partials/_empty_state.html' %}
     {% endif %}
   {% endif %}

@@ -1,10 +1,7 @@
 {% extends 'staff/base_staff.html' %}
 
 {% set active_staff_nav = 's04' %}
-{% set can_view_staff = is_staff_authorized | default(false) %}
-{% set lookup_url = payment_lookup_url | default('') %}
-{% set pay_action = confirm_payment_url | default('') %}
-{% set is_already_paid = (invoice is defined and invoice and invoice.payment_status in ['paid', 'completed']) %}
+{% set is_already_paid = invoice and invoice.payment_status in ['paid', 'completed'] %}
 
 {% block title %}Thanh toán tại quầy (S04) — The Valentia Hotel &amp; Suites{% endblock %}
 {% block topbar_area %}Nghiệp vụ Lễ tân{% endblock %}
@@ -17,17 +14,17 @@
   </div>
 </div>
 
-{% if not can_view_staff %}
+{% if not is_staff_authorized %}
 <div class="gl-alert gl-alert--info" role="status">
   <div class="gl-alert__title">Yêu cầu quyền Nhân viên lễ tân</div>
   <p class="mb-2">Vui lòng đăng nhập bằng tài khoản Nhân viên hoặc Quản trị viên để thực hiện thu tiền tại quầy.</p>
   <a class="btn btn-primary gl-btn gl-btn--sm" href="{{ url_for('login_view') }}">Đến trang đăng nhập</a>
 </div>
 {% else %}
-  <form id="s04LookupForm" class="gl-toolbar row g-2 align-items-end gl-no-print" method="get" action="{{ lookup_url }}" novalidate>
+  <form id="s04LookupForm" class="gl-toolbar row g-2 align-items-end gl-no-print" method="get" action="{{ payment_lookup_url | default('') }}" novalidate>
     <div class="col-12 col-md-8">
       <label class="gl-label" for="s04Lookup">Tìm phiếu thuê hoặc hóa đơn</label>
-      <input id="s04Lookup" name="kw" type="search" class="form-control gl-input" value="{{ request.args.get('kw', '') if request is defined else '' }}" placeholder="Nhập mã phiếu thuê, mã hóa đơn hoặc tên khách">
+      <input id="s04Lookup" name="kw" type="search" class="form-control gl-input" value="{{ request.args.get('kw', '') }}" placeholder="Nhập mã phiếu thuê, mã hóa đơn hoặc tên khách">
       <p id="s04LookupError" class="gl-field-error" hidden></p>
     </div>
     <div class="col-12 col-md-auto">
@@ -39,9 +36,9 @@
     Chức năng tra cứu phiếu thuê để thu tiền tại quầy hiện đang được cập nhật.
   </div>
 
-  {% if payment_error is defined and payment_error %}
+  {% if payment_error %}
   <div class="gl-alert gl-alert--danger mb-4 gl-no-print" role="alert">{{ payment_error }}</div>
-  {% elif payment_recorded is defined and payment_recorded %}
+  {% elif payment_recorded %}
   <div class="gl-alert gl-alert--success mb-4 gl-no-print" role="status">
     <div class="gl-alert__title">Đã ghi nhận thanh toán</div>
     <p class="mb-2">{{ payment_recorded }}</p>
@@ -49,7 +46,7 @@
   </div>
   {% endif %}
 
-  {% if invoice is defined and invoice %}
+  {% if invoice %}
   <div class="row g-4 align-items-start">
     <div class="col-12 col-lg-6 gl-no-print">
       {% if is_already_paid %}
@@ -61,7 +58,7 @@
         <button type="button" class="btn btn-primary gl-btn w-100" data-gl-print-trigger>In hóa đơn</button>
       </div>
       {% else %}
-      <form id="counterPaymentForm" class="gl-panel" method="post" action="{{ pay_action }}" novalidate>
+      <form id="counterPaymentForm" class="gl-panel" method="post" action="{{ confirm_payment_url | default('') }}" novalidate>
         {% if invoice.id %}<input type="hidden" name="invoice_id" value="{{ invoice.id }}">{% endif %}
 
         <h2 class="h3 mb-3">Xác nhận thu tiền</h2>

@@ -5,17 +5,15 @@
   <title>{% block title %}Khu vực khách hàng — The Valentia Hotel &amp; Suites{% endblock %}</title>
   {% block extra_head %}{% endblock %}
 </head>
-<body class="{{ 'gl-has-bottom-nav' if show_client_bottom_nav | default(false) else '' }}"
-      data-gl-authenticated="{{ 'true' if (current_user is defined and current_user.is_authenticated) else 'false' }}"
-      data-gl-login-url="{{ url_for('login_view') if url_for else '/login' }}"
+<body class="{{ 'gl-has-bottom-nav' if show_client_bottom_nav else '' }}"
+      data-gl-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}"
+      data-gl-login-url="{{ url_for('login_view') }}"
       data-gl-booking-url="{{ booking_url | default('') }}">
   <a class="gl-skip-link" href="#mainContent">Bỏ qua điều hướng</a>
 
-  {% set active_nav = active_nav if active_nav is defined else '' %}
-  {% set header_container_class = 'gl-container--public' %}
   {% include 'partials/_site_header.html' %}
 
-  {% if client_subnav_items is defined and client_subnav_items %}
+  {% if client_subnav_items %}
   <nav class="gl-client-subnav d-none d-sm-block" aria-label="Điều hướng khách hàng">
     <div class="gl-container gl-container--client">
       <ul class="gl-client-subnav__list">
@@ -39,20 +37,20 @@
     {% block content %}{% endblock %}
   </main>
 
-  {% if show_client_bottom_nav | default(false) %}
+  {% if show_client_bottom_nav %}
   <nav class="gl-client-bottom-nav" aria-label="Điều hướng nhanh trên di động">
     <a class="gl-client-bottom-nav__item" href="{{ url_for('index') }}">Trang chủ</a>
-    {% if client_booking_url is defined and client_booking_url %}
+    {% if client_booking_url %}
     <a class="gl-client-bottom-nav__item {{ 'is-active' if active_client_nav == 'booking' else '' }}" href="{{ client_booking_url }}">Đặt phòng</a>
     {% else %}
     <span class="gl-client-bottom-nav__item">Đặt phòng</span>
     {% endif %}
-    {% if client_bookings_url is defined and client_bookings_url %}
+    {% if client_bookings_url %}
     <a class="gl-client-bottom-nav__item {{ 'is-active' if active_client_nav == 'bookings' else '' }}" href="{{ client_bookings_url }}">Đặt phòng của tôi</a>
     {% else %}
     <span class="gl-client-bottom-nav__item">Đặt phòng của tôi</span>
     {% endif %}
-    {% if client_profile_url is defined and client_profile_url %}
+    {% if client_profile_url %}
     <a class="gl-client-bottom-nav__item {{ 'is-active' if active_client_nav == 'profile' else '' }}" href="{{ client_profile_url }}">Tài khoản</a>
     {% else %}
     <a class="gl-client-bottom-nav__item" href="{{ url_for('login_view') }}">Tài khoản</a>
@@ -61,8 +59,6 @@
   {% endif %}
 
   {% set footer_container_class = 'gl-container--public' %}
-  {% set footer_show_stay_info = false %}
-  {% set policy_link = policy_page_url | default('') %}
   {% include 'partials/_site_footer.html' %}
 
   <div id="glToastRegion" class="gl-toast-region" aria-live="polite" aria-atomic="true"></div>

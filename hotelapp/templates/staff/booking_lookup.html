@@ -1,10 +1,7 @@
 {% extends 'staff/base_staff.html' %}
 
 {% set active_staff_nav = 's01' %}
-{% set can_view_staff = is_staff_authorized | default(false) %}
-{% set lookup_url = booking_lookup_url | default('') %}
-{% set walkin_url = create_rental_slip_url | default('') %}
-{% set current_kw = (request.args.get('kw', '') if request is defined else '') %}
+{% set current_kw = request.args.get('kw', '') %}
 
 {% block title %}Tra cứu đặt phòng (S01) — The Valentia Hotel &amp; Suites{% endblock %}
 {% block topbar_area %}Nghiệp vụ Lễ tân{% endblock %}
@@ -17,7 +14,7 @@
   </div>
 </div>
 
-{% if not can_view_staff %}
+{% if not is_staff_authorized %}
 <div class="gl-alert gl-alert--info" role="status">
   <div class="gl-alert__title">Yêu cầu quyền Nhân viên lễ tân</div>
   <p class="mb-2">Vui lòng đăng nhập bằng tài khoản Nhân viên hoặc Quản trị viên để tra cứu phiếu đặt phòng tại quầy.</p>
@@ -26,7 +23,7 @@
 {% else %}
 <div class="row g-4 align-items-start">
   <div class="col-12 col-xl-8">
-    <form id="s01LookupForm" class="gl-toolbar row g-2 align-items-end" method="get" action="{{ lookup_url }}" novalidate>
+    <form id="s01LookupForm" class="gl-toolbar row g-2 align-items-end" method="get" action="{{ booking_lookup_url | default('') }}" novalidate>
       <div class="col-12 col-md-8">
         <label class="gl-label" for="s01SearchKw">Từ khóa tra cứu</label>
         <input id="s01SearchKw"
@@ -47,12 +44,12 @@
       <p class="mb-0">Chức năng tra cứu phiếu đặt phòng tại quầy hiện đang được cập nhật.</p>
     </div>
 
-    {% if lookup_error is defined and lookup_error %}
+    {% if lookup_error %}
     <div class="gl-alert gl-alert--danger" role="alert">
       <div class="gl-alert__title">Không tải được kết quả tra cứu</div>
       <p class="mb-0">{{ lookup_error }}</p>
     </div>
-    {% elif bookings is defined and bookings %}
+    {% elif bookings %}
     <div class="gl-table-wrap">
       <p id="s01ScrollHint" class="gl-table-scroll-hint" hidden>Bảng có 7 cột — kéo ngang để xem thêm.</p>
       <div class="gl-table-scroll" data-gl-table-scroll data-gl-scroll-hint="s01ScrollHint" tabindex="0" role="region" aria-label="Kết quả tra cứu đặt phòng">
@@ -118,8 +115,8 @@
       <p class="gl-helper mb-3">
         Nếu khách chưa có phiếu đặt trước, lễ tân có thể chuyển sang màn hình lập phiếu thuê cho khách đến trực tiếp.
       </p>
-      {% if walkin_url %}
-      <a class="btn btn-primary gl-btn w-100" href="{{ walkin_url }}">Lập phiếu khách đến trực tiếp</a>
+      {% if create_rental_slip_url %}
+      <a class="btn btn-primary gl-btn w-100" href="{{ create_rental_slip_url }}">Lập phiếu khách đến trực tiếp</a>
       {% else %}
       <button id="s01WalkInFallbackBtn" type="button" class="btn btn-primary gl-btn w-100">Lập phiếu khách đến trực tiếp</button>
       <div id="s01WalkInNotice" class="gl-alert gl-alert--info mt-3 mb-0" role="status" hidden>

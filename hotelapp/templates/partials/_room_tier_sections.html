@@ -1,6 +1,5 @@
 {% from 'partials/_room_gallery_manifest.html' import room_tier_catalog, room_assets_by_number %}
 
-{% set source_items = tier_source_items | default(none) %}
 {% set mode = tier_mode | default('p01') %}
 {% set search_performed = tier_search_performed | default(false) %}
 {% set search_summary = tier_search_summary | default(none) %}
@@ -8,10 +7,9 @@
 {% set current_checkout = tier_checkout | default('') %}
 {% set status_map = tier_status_map | default({}) %}
 {% set booking_url_fallback = tier_booking_fallback | default('') %}
-{% set has_custom_items = (source_items is defined and source_items is not none and (source_items | length) > 0) %}
 
 {% for tier in room_tier_catalog %}
-  {% if not has_custom_items %}
+  {% if not tier_source_items %}
     <div class="gl-tier-group" data-gl-tier-group="{{ tier.tier_key }}">
       <div class="gl-tier-group__head">
         <div>
@@ -39,7 +37,7 @@
               'is_low_res': false,
               'is_reference': true,
               'gallery_caption': 'Ảnh của Phòng ' ~ rnum ~ ' (' ~ (asset_entry.images | length) ~ ' ảnh)',
-              'detail_url': (room_detail_base_url ~ rnum) if (room_detail_base_url is defined and room_detail_base_url) else '',
+              'detail_url': (room_detail_base_url ~ rnum) if room_detail_base_url else '',
               'booking_url': ''
             } %}
             {% include 'partials/_room_card.html' %}
@@ -48,7 +46,7 @@
       </div>
     </div>
   {% else %}
-    {% set matched_items = source_items | rooms_in_tier(tier.tier_key) %}
+    {% set matched_items = tier_source_items | rooms_in_tier(tier.tier_key) %}
     {% if (matched_items | length) > 0 %}
     <div class="gl-tier-group" data-gl-tier-group="{{ tier.tier_key }}">
       <div class="gl-tier-group__head">
@@ -62,10 +60,9 @@
         {% for item in matched_items %}
           {% set item_rnum = item | room_number %}
           {% set asset_entry = room_assets_by_number[item_rnum] if (item_rnum and item_rnum in room_assets_by_number) else none %}
-          {% set room_gallery = item.images if (item.images is defined and item.images) else (asset_entry.images if asset_entry else []) %}
-          {% set card_img_url = item.image_url if (item.image_url is defined and item.image_url) else (asset_entry.cover if asset_entry else (room_gallery[0].url if room_gallery else '')) %}
+          {% set room_gallery = item.images if item.images else (asset_entry.images if asset_entry else []) %}
           {% set card = {
-            'id': item.id if item.id is defined else '',
+            'id': item.id | default(''),
             'room_number': item_rnum,
             'tier_key': tier.tier_key,
             'tier_label': item.tier_label | default(tier.tier_label),
@@ -73,10 +70,10 @@
             'segment_label': item.segment_label | default(tier.segment_label),
             'name': item.name | default(('Phòng ' ~ item_rnum) if item_rnum else tier.name),
             'description': item.description | default(tier.description),
-            'size': item.size if item.size is defined else none,
+            'size': item.size | default(none),
             'bed_type': item.bed_type | default(''),
-            'guest_count': item.guest_count if item.guest_count is defined else none,
-            'floor': item.floor if item.floor is defined else none,
+            'guest_count': item.guest_count | default(none),
+            'floor': item.floor | default(none),
             'highlight': item.highlight | default(''),
             'features': item.features | default([]),
             'bathroom_amenities': item.bathroom_amenities | default([]),
@@ -84,26 +81,26 @@
             'room_amenities': item.room_amenities | default([]),
             'amenity_groups': item.amenity_groups | default([]),
             'amenities': item.amenities | default([]),
-            'price': item.price if item.price is defined else none,
-            'original_price': item.original_price if item.original_price is defined else (item.list_price if item.list_price is defined else (item.price if item.price is defined else none)),
-            'list_price': item.list_price if item.list_price is defined else (item.original_price if item.original_price is defined else (item.price if item.price is defined else none)),
-            'final_price': item.final_price if item.final_price is defined else (item.discounted_price if item.discounted_price is defined else none),
-            'discounted_price': item.discounted_price if item.discounted_price is defined else (item.final_price if item.final_price is defined else none),
-            'discount_percent': item.discount_percent if item.discount_percent is defined else none,
+            'price': item.price | default(none),
+            'original_price': item.original_price | default(item.list_price | default(item.price | default(none))),
+            'list_price': item.list_price | default(item.original_price | default(item.price | default(none))),
+            'final_price': item.final_price | default(item.discounted_price | default(none)),
+            'discounted_price': item.discounted_price | default(item.final_price | default(none)),
+            'discount_percent': item.discount_percent | default(none),
             'promotion_status': item.promotion_status | default(''),
             'promotion_name': item.promotion_name | default(''),
             'promotion_condition': item.promotion_condition | default(''),
-            'savings_amount': item.savings_amount if item.savings_amount is defined else none,
-            'promotion': item.promotion if (item.promotion is defined and item.promotion is mapping) else none,
+            'savings_amount': item.savings_amount | default(none),
+            'promotion': item.promotion if item.promotion is mapping else none,
             'price_display': item.price_display | default(''),
             'date_rate_note': item.date_rate_note | default(''),
-            'estimated_total': item.estimated_total if item.estimated_total is defined else none,
-            'subtotal': item.subtotal if item.subtotal is defined else none,
+            'estimated_total': item.estimated_total | default(none),
+            'subtotal': item.subtotal | default(none),
             'base_guest_note': item.base_guest_note | default(''),
             'availability_state': item.availability_state | default(''),
             'availability_label': item.availability_label | default(''),
             'availability_chip_class': item.availability_chip_class | default('gl-chip--neutral'),
-            'image_url': card_img_url,
+            'image_url': item.image_url or (asset_entry.cover if asset_entry else (room_gallery[0].url if room_gallery else '')),
             'image_alt': item.image_alt | default(item.name | default(tier.name)),
             'images': room_gallery,
             'is_low_res': false,
@@ -120,8 +117,8 @@
   {% endif %}
 {% endfor %}
 
-{% if has_custom_items %}
-  {% set other_items = source_items | rooms_in_tier('other') %}
+{% if tier_source_items %}
+  {% set other_items = tier_source_items | rooms_in_tier('other') %}
   {% if (other_items | length) > 0 %}
   <div class="gl-tier-group" data-gl-tier-group="other">
     <div class="gl-tier-group__head">

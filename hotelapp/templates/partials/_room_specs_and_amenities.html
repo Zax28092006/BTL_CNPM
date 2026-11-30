@@ -1,7 +1,7 @@
-{% set r_info = spec_room if (spec_room is defined and spec_room) else room %}
+{% set r_info = spec_room or room %}
 {% set h_tag = spec_heading_tag | default('h2') %}
 
-{% if r_info.features is defined and r_info.features %}
+{% if r_info.features %}
 <section class="gl-room-section gl-room-section--compact" aria-label="Điểm nổi bật">
   <ul class="gl-qv-feature-list mb-0">
     {% for feat in r_info.features %}
@@ -89,16 +89,13 @@
 </section>
 {% endif %}
 
-{% set bath_list = r_info.bathroom_amenities if (r_info.bathroom_amenities is defined and r_info.bathroom_amenities) else [] %}
-{% set view_list = r_info.view_amenities if (r_info.view_amenities is defined and r_info.view_amenities) else [] %}
-{% set room_amen_list = r_info.room_amenities if (r_info.room_amenities is defined and r_info.room_amenities) else (r_info.amenities if (r_info.amenities is defined and r_info.amenities) else []) %}
-{% set custom_groups = r_info.amenity_groups if (r_info.amenity_groups is defined and r_info.amenity_groups) else [] %}
+{% set room_amen_list = r_info.room_amenities or r_info.amenities %}
 
-{% if bath_list %}
+{% if r_info.bathroom_amenities %}
 <section id="roomBathroomAmenities" class="gl-room-section" aria-labelledby="roomBathroomTitle">
   <{{ h_tag }} id="roomBathroomTitle" class="gl-room-subhead">Trong phòng tắm riêng</{{ h_tag }}>
   <ul class="gl-qv-amenity-grid gl-qv-amenity-grid--detail">
-    {% for item in bath_list %}
+    {% for item in r_info.bathroom_amenities %}
     <li class="gl-qv-amenity-item">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
       <span>{{ item }}</span>
@@ -108,11 +105,11 @@
 </section>
 {% endif %}
 
-{% if view_list %}
+{% if r_info.view_amenities %}
 <section id="roomViewAmenities" class="gl-room-section" aria-labelledby="roomViewTitle">
   <{{ h_tag }} id="roomViewTitle" class="gl-room-subhead">Hướng tầm nhìn</{{ h_tag }}>
   <ul class="gl-qv-amenity-grid gl-qv-amenity-grid--detail">
-    {% for item in view_list %}
+    {% for item in r_info.view_amenities %}
     <li class="gl-qv-amenity-item">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
       <span>{{ item }}</span>
@@ -136,8 +133,8 @@
 </section>
 {% endif %}
 
-{% if custom_groups and not bath_list and not view_list and not room_amen_list %}
-  {% for grp in custom_groups %}
+{% if r_info.amenity_groups and not r_info.bathroom_amenities and not r_info.view_amenities and not room_amen_list %}
+  {% for grp in r_info.amenity_groups %}
   {% if grp and grp.items %}
   <section class="gl-room-section">
     <{{ h_tag }} class="gl-room-subhead">{{ grp.title | default('Tiện nghi') }}</{{ h_tag }}>

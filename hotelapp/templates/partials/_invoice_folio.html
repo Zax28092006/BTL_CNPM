@@ -9,7 +9,7 @@
              height="52">
         <div>
           <div class="gl-invoice-folio__brand">THE VALENTIA HOTEL &amp; SUITES</div>
-          {% if hotel_contact is defined and hotel_contact %}
+          {% if hotel_contact %}
           <div class="gl-helper mt-1 mb-0">
             {% if hotel_contact.address %}{{ hotel_contact.address }}{% endif %}
             {% if hotel_contact.phone %} · {{ hotel_contact.phone }}{% endif %}

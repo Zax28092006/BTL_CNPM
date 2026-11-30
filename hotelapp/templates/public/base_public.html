@@ -5,12 +5,11 @@
   <title>{% block title %}The Valentia Hotel &amp; Suites{% endblock %}</title>
   {% block extra_head %}{% endblock %}
 </head>
-<body data-gl-authenticated="{{ 'true' if (current_user is defined and current_user.is_authenticated) else 'false' }}"
-      data-gl-login-url="{{ url_for('login_view') if url_for else '/login' }}"
+<body data-gl-authenticated="{{ 'true' if current_user.is_authenticated else 'false' }}"
+      data-gl-login-url="{{ url_for('login_view') }}"
       data-gl-booking-url="{{ booking_url | default('') }}">
   <a class="gl-skip-link" href="#mainContent">Bỏ qua điều hướng</a>
 
-  {% set header_container_class = header_container_class | default('gl-container--public') %}
   {% include 'partials/_site_header.html' %}
 
   <main id="mainContent" {% block main_attrs %}{% endblock %}>
@@ -20,7 +19,6 @@
   {% block pre_footer %}{% endblock %}
 
   {% set footer_container_class = 'gl-container--public' %}
-  {% if policy_link is not defined %}{% set policy_link = policy_page_url | default('') %}{% endif %}
   {% include 'partials/_site_footer.html' %}
 
   <div id="glToastRegion" class="gl-toast-region" aria-live="polite" aria-atomic="true"></div>

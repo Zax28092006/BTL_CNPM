@@ -1,23 +1,13 @@
 {% extends 'public/base_public.html' %}
 
 {% set active_nav = 'policy' %}
-{% set home_url = url_for('index') %}
-{% set home_nav_href = home_url %}
-{% set rooms_href = room_search_url if (room_search_url is defined and room_search_url) else (home_url ~ '#homeRooms') %}
-{% set policy_href = policy_page_url if (policy_page_url is defined and policy_page_url) else '#mainContent' %}
-{% set contact_href = contact_page_url if (contact_page_url is defined and contact_page_url) else '#footerInfo' %}
-{% set rooms_nav_href = rooms_href %}
-{% set policy_nav_href = policy_href %}
-{% set contact_nav_href = contact_href %}
-{% set policy_link = policy_href %}
+{% set policy_nav_href = policy_page_url or '#mainContent' %}
 {% set footer_extra_class = 'gl-footer--home' %}
-{% set footer_show_stay_info = false %}
 
-{% set advance_days_val = rules.advance_days if (rules is defined and rules and rules.advance_days is defined) else 28 %}
-{% set surcharge_val = rules.surcharge_rate if (rules is defined and rules and rules.surcharge_rate is defined) else 25 %}
-{% set foreign_val = rules.foreign_factor if (rules is defined and rules and rules.foreign_factor is defined) else '1,5' %}
-{% set max_guests_cfg = rules.max_guests if (rules is defined and rules and rules.max_guests is defined and rules.max_guests) else (max_guests if (max_guests is defined and max_guests) else none) %}
-{% set stay_info = hotel_stay_info if (hotel_stay_info is defined and hotel_stay_info) else none %}
+{% set advance_days_val = rules.advance_days if (rules and rules.advance_days is defined) else 28 %}
+{% set surcharge_val = rules.surcharge_rate if (rules and rules.surcharge_rate is defined) else 25 %}
+{% set foreign_val = rules.foreign_factor if (rules and rules.foreign_factor is defined) else '1,5' %}
+{% set max_guests_cfg = (rules.max_guests if (rules and rules.max_guests) else max_guests) | default(none) %}
 
 {% block title %}Quy định lưu trú — The Valentia Hotel &amp; Suites{% endblock %}
 
@@ -26,7 +16,7 @@
   <div class="gl-container gl-container--public">
     <nav aria-label="Đường dẫn trang" class="mb-3">
       <ol class="gl-breadcrumb mb-0">
-        <li><a href="{{ home_url }}">Trang chủ</a></li>
+        <li><a href="{{ url_for('index') }}">Trang chủ</a></li>
         <li aria-hidden="true">/</li>
         <li class="gl-breadcrumb__current" aria-current="page">Quy định lưu trú</li>
       </ol>
@@ -89,11 +79,11 @@
             <span class="gl-policy-num gl-tabular">4</span>Nhận/trả phòng &amp; thanh toán
           </h2>
           <ul class="gl-list-compact mb-0">
-            {% if stay_info and (stay_info.checkin_time or stay_info.checkout_time) %}
+            {% if hotel_stay_info and (hotel_stay_info.checkin_time or hotel_stay_info.checkout_time) %}
             <li>
-              {% if stay_info.checkin_time %}Giờ nhận phòng từ <strong class="gl-tabular">{{ stay_info.checkin_time }}</strong>{% endif %}
-              {% if stay_info.checkin_time and stay_info.checkout_time %} · {% endif %}
-              {% if stay_info.checkout_time %}trả phòng trước <strong class="gl-tabular">{{ stay_info.checkout_time }}</strong>{% endif %}.
+              {% if hotel_stay_info.checkin_time %}Giờ nhận phòng từ <strong class="gl-tabular">{{ hotel_stay_info.checkin_time }}</strong>{% endif %}
+              {% if hotel_stay_info.checkin_time and hotel_stay_info.checkout_time %} · {% endif %}
+              {% if hotel_stay_info.checkout_time %}trả phòng trước <strong class="gl-tabular">{{ hotel_stay_info.checkout_time }}</strong>{% endif %}.
             </li>
             {% else %}
             <li>Thủ tục nhận phòng được thực hiện tại quầy lễ tân khi đối chiếu phiếu đặt phòng hoặc đăng ký trực tiếp.</li>
@@ -105,7 +95,7 @@
     </div>
 
     <div class="mt-4 pt-2">
-      <a class="btn btn-primary gl-btn" href="{{ rooms_href }}">Xem các hạng phòng</a>
+      <a class="btn btn-primary gl-btn" href="{{ room_search_url or (url_for('index') ~ '#homeRooms') }}">Xem các hạng phòng</a>
     </div>
   </div>
 </div>

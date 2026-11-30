@@ -1,36 +1,22 @@
-{% set current_endpoint = request.endpoint if (request is defined and request.endpoint) else '' %}
-{% if active_nav is defined and active_nav != '' %}
-  {% set current_nav = active_nav %}
-{% elif current_nav_key is defined %}
-  {% set current_nav = current_nav_key %}
-{% elif current_endpoint == 'index' %}
-  {% set current_nav = 'home' %}
-{% else %}
-  {% set current_nav = '' %}
-{% endif %}
-
-{% set brand_href = url_for('index') if url_for else '/' %}
-{% set header_container_cls = header_container_class | default('gl-container--public') %}
-{% set show_cta = show_primary_cta if show_primary_cta is defined else true %}
-{% set rooms_href = rooms_nav_href if (rooms_nav_href is defined and rooms_nav_href) else (room_search_url if (room_search_url is defined and room_search_url) else (brand_href ~ '#homeRooms')) %}
-{% set policy_href = policy_nav_href if (policy_nav_href is defined and policy_nav_href) else (policy_page_url if (policy_page_url is defined and policy_page_url) else (brand_href ~ '#homeAbout')) %}
-{% set contact_href = contact_nav_href if (contact_nav_href is defined and contact_nav_href) else (contact_page_url if (contact_page_url is defined and contact_page_url) else '#footerInfo') %}
-{% set default_cta_href = rooms_href %}
-{% set cta_href = primary_cta_href if (primary_cta_href is defined and primary_cta_href) else default_cta_href %}
+{% set current_nav = active_nav or current_nav_key or ('home' if request.endpoint == 'index' else '') %}
+{% set brand_href = url_for('index') %}
+{% set rooms_href = rooms_nav_href or room_search_url or (brand_href ~ '#homeRooms') %}
+{% set policy_href = policy_nav_href or policy_page_url or (brand_href ~ '#homeAbout') %}
+{% set contact_href = contact_nav_href or contact_page_url or '#footerInfo' %}
+{% set show_cta = show_primary_cta is not defined or show_primary_cta %}
+{% set cta_href = primary_cta_href or rooms_href %}
 {% set cta_label = primary_cta_label | default('Đặt phòng') %}
-
-{% set nav_items = custom_nav_items if (custom_nav_items is defined and custom_nav_items) else [
-  {'key': 'home', 'label': 'Trang chủ', 'href': home_nav_href | default(brand_href)},
+{% set nav_items = custom_nav_items or [
+  {'key': 'home', 'label': 'Trang chủ', 'href': home_nav_href or brand_href},
   {'key': 'rooms', 'label': 'Phòng', 'href': rooms_href},
   {'key': 'policy', 'label': 'Quy định', 'href': policy_href},
   {'key': 'contact', 'label': 'Liên hệ', 'href': contact_href}
 ] %}
-
-{% set display_account_name = (current_user.name if (current_user is defined and current_user.is_authenticated and current_user.name) else (current_user.username if (current_user is defined and current_user.is_authenticated and current_user.username) else 'Tài khoản')) %}
+{% set display_account_name = (current_user.name or current_user.username or 'Tài khoản') if current_user.is_authenticated else 'Tài khoản' %}
 {% set c_urls = client_nav_urls | default({}) %}
 
 <header class="gl-site-header gl-site-header--sticky">
-  <div class="gl-container {{ header_container_cls }} gl-header-bar">
+  <div class="gl-container {{ header_container_class | default('gl-container--public') }} gl-header-bar">
     {% include 'partials/_brand_lockup.html' %}
 
     <nav class="d-none d-lg-block" aria-label="Điều hướng chính">
@@ -47,8 +33,8 @@
 
     <div id="clientSessionArea"
          class="d-none d-lg-flex gl-header-actions"
-         data-gl-auth-state="{{ 'authenticated' if current_user is defined and current_user.is_authenticated else 'guest' }}">
-      {% if current_user is defined and current_user.is_authenticated %}
+         data-gl-auth-state="{{ 'authenticated' if current_user.is_authenticated else 'guest' }}">
+      {% if current_user.is_authenticated %}
       <div class="dropdown">
         <button id="clientAccountMenuBtn"
                 type="button"
@@ -117,7 +103,7 @@
         {% for item in nav_items %}
         <li><a class="{{ 'is-active' if current_nav == item.key else '' }}" href="{{ item.href }}" {% if current_nav == item.key %}aria-current="page"{% endif %} data-bs-dismiss="offcanvas">{{ item.label }}</a></li>
         {% endfor %}
-        {% if current_user is defined and current_user.is_authenticated %}
+        {% if current_user.is_authenticated %}
           {% if c_urls.bookings %}
           <li><a href="{{ c_urls.bookings }}" data-bs-dismiss="offcanvas">Đặt phòng của tôi</a></li>
           {% endif %}
@@ -137,7 +123,7 @@
       {% if show_cta %}
       <a class="btn gl-btn btn-primary" href="{{ cta_href }}" data-bs-dismiss="offcanvas">{{ cta_label }}</a>
       {% endif %}
-      {% if current_user is defined and current_user.is_authenticated %}
+      {% if current_user.is_authenticated %}
         <a class="btn gl-btn gl-btn-secondary" href="{{ url_for('logout_view') }}">Đăng xuất ({{ display_account_name }})</a>
       {% else %}
         <a class="btn gl-btn gl-btn-secondary" href="{{ url_for('login_view') }}">Đăng nhập</a>
