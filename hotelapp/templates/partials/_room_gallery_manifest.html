@@ -208,33 +208,3 @@
   'hang_b': room_tier_catalog[1],
   'hang_c': room_tier_catalog[2]
 } %}
-
-{% macro resolve_room_number(room) -%}
-  {%- set explicit = (room.room_number | default('')) | string | trim -%}
-  {%- if explicit in ['301', '302', '303', '201', '202', '203', '101', '102', '103'] -%}{{ explicit }}
-  {%- else -%}
-    {%- set nm = (room.name | default('')) | string -%}
-    {%- set found = namespace(num='') -%}
-    {%- for code in ['301', '302', '303', '201', '202', '203', '101', '102', '103'] -%}
-      {%- if code in nm and not found.num -%}
-        {%- set found.num = code -%}
-      {%- endif -%}
-    {%- endfor -%}
-    {{ found.num }}
-  {%- endif -%}
-{%- endmacro %}
-
-{% macro resolve_room_tier_key(room) -%}
-  {%- set rnum = resolve_room_number(room) | trim -%}
-  {%- if rnum in ['301', '302', '303'] -%}hang_a
-  {%- elif rnum in ['201', '202', '203'] -%}hang_b
-  {%- elif rnum in ['101', '102', '103'] -%}hang_c
-  {%- else -%}
-    {%- set t = (room.tier_key | default(room.tier_code | default(room.tier_label | default(room.type_name | default(room.name | default('')))))) | string | lower | trim -%}
-    {%- if 'hang_a' in t or 'hạng a' in t or 'loại a' in t or 'suite gia đình' in t or 'family suite' in t or t == 'a' -%}hang_a
-    {%- elif 'hang_b' in t or 'hạng b' in t or 'loại b' in t or 'cao cấp' in t or t == 'b' -%}hang_b
-    {%- elif 'hang_c' in t or 'hạng c' in t or 'loại c' in t or 'tiêu chuẩn' in t or 'standard' in t or t == 'c' -%}hang_c
-    {%- else -%}
-    {%- endif -%}
-  {%- endif -%}
-{%- endmacro %}

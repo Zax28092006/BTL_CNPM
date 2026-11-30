@@ -1,8 +1,6 @@
-{% from 'partials/_price_display.html' import render_price_block %}
-{% macro render_room_card(card, mode='p01', search_performed=false, search_summary=none, current_checkin='', current_checkout='', status_map={}, booking_url_fallback='') %}
 {% set is_reference = card.is_reference | default(false) %}
 {% set raw_state_key = (card.availability_state | default(card.availability_label | default(''))) | string | lower | trim %}
-{% set mapped_status = status_map.get(raw_state_key) if status_map else none %}
+{% set mapped_status = status_map[raw_state_key] if (status_map and raw_state_key in status_map) else none %}
 {% set badge_label = mapped_status.label if mapped_status else (card.availability_label | default('')) %}
 {% set badge_cls = mapped_status.cls if mapped_status else (card.availability_chip_class | default('gl-chip--neutral')) %}
 {% set is_bookable = (not is_reference) and (raw_state_key not in ['full', 'fully_booked', 'unavailable', 'maintenance']) %}
@@ -103,7 +101,14 @@
       {% endif %}
 
       {% if mode == 'p02' %}
-        {{ render_price_block(card, variant='card', show_savings=true, show_promo_label=true, missing_text='Liên hệ lễ tân để kiểm tra giá phòng theo ngày.') }}
+        {% set price_item = card %}
+        {% set price_variant = 'card' %}
+        {% set price_show_savings = true %}
+        {% set price_show_promo_label = true %}
+        {% set price_show_condition = false %}
+        {% set price_show_status_note = false %}
+        {% set price_missing_text = 'Liên hệ lễ tân để kiểm tra giá phòng theo ngày.' %}
+        {% include 'partials/_price_display.html' %}
         {% if has_price %}
         <p class="gl-helper mt-1 mb-1">{{ card.base_guest_note | default('Áp dụng cho 2 khách cơ bản') }}</p>
         {% endif %}
@@ -139,4 +144,3 @@
     </div>
   </article>
 </div>
-{% endmacro %}

@@ -1,6 +1,5 @@
 {% extends 'client/base_client.html' %}
-{% from 'partials/_room_gallery_manifest.html' import room_gallery_manifest, room_assets_by_number, resolve_room_number, resolve_room_tier_key %}
-{% from 'partials/_price_display.html' import render_price_block, extract_pricing_ns, format_vnd %}
+{% from 'partials/_room_gallery_manifest.html' import room_gallery_manifest, room_assets_by_number %}
 
 {% set active_client_nav = 'booking' %}
 {% set show_client_bottom_nav = false %}
@@ -10,7 +9,6 @@
 {% set is_logged_in = (current_user is defined and current_user.is_authenticated) %}
 {% set pre_name = current_user.name if (is_logged_in and current_user.name) else '' %}
 {% set pre_phone = current_user.phone_number if (is_logged_in and current_user.phone_number) else '' %}
-{% set q_room_id = request.args.get('room_id', '') if request is defined else '' %}
 {% set q_checkin = checkin if (checkin is defined and checkin) else (request.args.get('checkin', '') if request is defined else '') %}
 {% set q_checkout = checkout if (checkout is defined and checkout) else (request.args.get('checkout', '') if request is defined else '') %}
 {% set q_guests = guests if (guests is defined and guests) else (request.args.get('guests', '1') if request is defined else '1') %}
@@ -128,10 +126,10 @@
 
           <div class="row g-3">
             {% if has_selected_room %}
-            {% set sel_rnum = resolve_room_number(selected_room) | trim %}
-            {% set sel_asset = room_assets_by_number.get(sel_rnum) if sel_rnum else none %}
-            {% set sel_tier_key = resolve_room_tier_key(selected_room) | trim %}
-            {% set sel_manifest = room_gallery_manifest.get(sel_tier_key) if sel_tier_key else none %}
+            {% set sel_rnum = selected_room | room_number %}
+            {% set sel_asset = room_assets_by_number[sel_rnum] if (sel_rnum and sel_rnum in room_assets_by_number) else none %}
+            {% set sel_tier_key = selected_room | room_tier_key %}
+            {% set sel_manifest = room_gallery_manifest[sel_tier_key] if (sel_tier_key and sel_tier_key in room_gallery_manifest) else none %}
             {% set sel_thumb = selected_room.image_url if (selected_room.image_url is defined and selected_room.image_url) else (sel_asset.cover if sel_asset else (sel_manifest.cover if sel_manifest else '')) %}
             {% set sel_pricing_payload = {
               'is_reference': selected_room.is_reference | default(false),
@@ -172,7 +170,14 @@
                   </span>
                   {% endif %}
                   <h3 class="h5 mb-1">{{ selected_room.name }}</h3>
-                  {{ render_price_block(selected_room, variant='compact', show_savings=true, show_promo_label=true, missing_text='Chưa có thông tin đơn giá từ hệ thống.') }}
+                  {% set price_item = selected_room %}
+                  {% set price_variant = 'compact' %}
+                  {% set price_show_savings = true %}
+                  {% set price_show_promo_label = true %}
+                  {% set price_show_condition = false %}
+                  {% set price_show_status_note = false %}
+                  {% set price_missing_text = 'Chưa có thông tin đơn giá từ hệ thống.' %}
+                  {% include 'partials/_price_display.html' %}
                   {% if selected_room.is_reference %}
                   <p class="gl-helper mb-0 mt-1">Nhân viên lễ tân sẽ xác nhận thông tin phòng cụ thể khi quý khách nhận phòng.</p>
                   {% endif %}
@@ -204,13 +209,19 @@
                   'savings_amount': r.savings_amount if (r.savings_amount is defined and r.savings_amount is not none) else none,
                   'promotion': r.promotion if (r.promotion is defined and r.promotion is mapping) else none
                 } %}
-                {% set r_p = namespace() %}
-                {{ extract_pricing_ns(r, r_p) }}
+                {% set r_is_ref = r.is_reference | default(false) %}
+                {% set r_orig = r.original_price if (r.original_price is defined and r.original_price is not none) else (r.list_price if (r.list_price is defined and r.list_price is not none) else (r.price if (r.price is defined and r.price is not none) else none)) %}
+                {% set r_has_price = (not r_is_ref) and (r_orig is not none) and ((r_orig | float) > 0) %}
+                {% set r_final_raw = r.final_price if (r.final_price is defined and r.final_price is not none) else (r.discounted_price if (r.discounted_price is defined and r.discounted_price is not none) else none) %}
+                {% set r_pct = r.discount_percent if (r.discount_percent is defined and r.discount_percent is not none) else 0 %}
+                {% set r_status = (r.promotion_status | default('')) | string | lower | trim %}
+                {% set r_has_promo = r_has_price and (r_final_raw is not none) and ((r_final_raw | float) > 0) and ((r_final_raw | float) < (r_orig | float)) and ((r_pct | float) > 0) and (r_status == 'active' or r_status == '') %}
+                {% set r_final = (r_final_raw | float) if r_has_promo else ((r_orig | float) if r_has_price else 0) %}
                 <option value="{{ r.id }}"
                         data-gl-rate-display="{{ r.price_display | default('') }}"
                         data-gl-pricing='{{ opt_pricing | tojson }}'
                         {{ 'selected' if (selected_room_id is defined and (selected_room_id | string) == (r.id | string)) else '' }}>
-                  {{ r.name }}{% if r.type_name %} · {{ r.type_name }}{% endif %}{% if r_p.has_price %} — {{ format_vnd(r_p.final_price) }}/đêm{% if r_p.has_active_promo %} (-{{ "%.0f"|format(r_p.discount_percent) }}%){% endif %}{% endif %}
+                  {{ r.name }}{% if r.type_name %} · {{ r.type_name }}{% endif %}{% if r_has_price %} — {{ "{:,.0f}".format(r_final).replace(",", ".") }}đ/đêm{% if r_has_promo %} (-{{ "%.0f"|format(r_pct | float) }}%){% endif %}{% endif %}
                 </option>
                 {% endfor %}
               </select>
@@ -393,10 +404,21 @@
         <div id="summaryNightlyRateRow" class="gl-folio__row gl-folio__row--dotted">
           <span class="gl-folio__label">Đơn giá mỗi đêm</span>
           <span id="summaryNightlyRate" class="gl-folio__value price-value">
-            {% set sum_p = namespace() %}
-            {% if has_selected_room %}{{ extract_pricing_ns(selected_room, sum_p) }}{% endif %}
-            {% if has_selected_room and sum_p.has_price %}
-              {{ format_vnd(sum_p.final_price) }}/đêm
+            {% if has_selected_room %}
+              {% set s_is_ref = selected_room.is_reference | default(false) %}
+              {% set s_orig = selected_room.original_price if (selected_room.original_price is defined and selected_room.original_price is not none) else (selected_room.list_price if (selected_room.list_price is defined and selected_room.list_price is not none) else (selected_room.price if (selected_room.price is defined and selected_room.price is not none) else none)) %}
+              {% set s_has_price = (not s_is_ref) and (s_orig is not none) and ((s_orig | float) > 0) %}
+              {% set s_final_raw = selected_room.final_price if (selected_room.final_price is defined and selected_room.final_price is not none) else (selected_room.discounted_price if (selected_room.discounted_price is defined and selected_room.discounted_price is not none) else none) %}
+              {% set s_pct = selected_room.discount_percent if (selected_room.discount_percent is defined and selected_room.discount_percent is not none) else 0 %}
+              {% set s_status = (selected_room.promotion_status | default('')) | string | lower | trim %}
+              {% set s_has_promo = s_has_price and (s_final_raw is not none) and ((s_final_raw | float) > 0) and ((s_final_raw | float) < (s_orig | float)) and ((s_pct | float) > 0) and (s_status == 'active' or s_status == '') %}
+              {% set s_final = (s_final_raw | float) if s_has_promo else ((s_orig | float) if s_has_price else 0) %}
+            {% else %}
+              {% set s_has_price = false %}
+              {% set s_final = 0 %}
+            {% endif %}
+            {% if has_selected_room and s_has_price %}
+              {{ "{:,.0f}".format(s_final).replace(",", ".") }}đ/đêm
             {% elif has_selected_room and selected_room.price_display %}
               {{ selected_room.price_display }}
             {% else %}

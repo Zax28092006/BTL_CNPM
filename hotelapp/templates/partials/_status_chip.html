@@ -1,31 +1,58 @@
 {% set raw_key = (chip_state | default(chip_label | default(''))) | string | lower | trim %}
-{% set chip_map = {
-  'available': {'label': 'Còn phòng', 'cls': 'gl-chip--success'},
-  'confirmed': {'label': 'Đã xác nhận', 'cls': 'gl-chip--success'},
-  'paid': {'label': 'Đã thanh toán', 'cls': 'gl-chip--success'},
-  'completed': {'label': 'Hoàn tất', 'cls': 'gl-chip--success'},
-  'checked_in': {'label': 'Đang thuê', 'cls': 'gl-chip--info'},
-  'renting': {'label': 'Đang thuê', 'cls': 'gl-chip--info'},
-  'active': {'label': 'Hoạt động', 'cls': 'gl-chip--success'},
-  'reserved': {'label': 'Đã đặt', 'cls': 'gl-chip--booked'},
-  'booked': {'label': 'Đã đặt', 'cls': 'gl-chip--booked'},
-  'maintenance': {'label': 'Bảo trì', 'cls': 'gl-chip--warning'},
-  'pending': {'label': 'Chờ xử lý', 'cls': 'gl-chip--warning'},
-  'manual_confirmation': {'label': 'Chờ lễ tân xác nhận', 'cls': 'gl-chip--warning'},
-  'needs_confirmation': {'label': 'Chờ lễ tân xác nhận', 'cls': 'gl-chip--warning'},
-  'low_availability': {'label': 'Còn ít phòng', 'cls': 'gl-chip--warning'},
-  'cần xác nhận': {'label': 'Chờ lễ tân xác nhận', 'cls': 'gl-chip--warning'},
-  'unpaid': {'label': 'Chưa thanh toán', 'cls': 'gl-chip--danger'},
-  'locked': {'label': 'Đã khóa', 'cls': 'gl-chip--danger'},
-  'full': {'label': 'Hết phòng', 'cls': 'gl-chip--danger'},
-  'unavailable': {'label': 'Hết phòng', 'cls': 'gl-chip--danger'},
-  'cancelled': {'label': 'Đã hủy', 'cls': 'gl-chip--danger'},
-  'canceled': {'label': 'Đã hủy', 'cls': 'gl-chip--danger'},
-  'checked_out': {'label': 'Đã trả phòng', 'cls': 'gl-chip--neutral'}
-} %}
-{% set resolved = chip_map.get(raw_key) %}
-{% set final_label = chip_label if (chip_label is defined and chip_label) else (resolved.label if resolved else chip_state) %}
-{% set final_cls = chip_class if (chip_class is defined and chip_class) else (resolved.cls if resolved else 'gl-chip--neutral') %}
+{% if raw_key == 'available' %}
+  {% set default_label = 'Còn phòng' %}
+  {% set default_cls = 'gl-chip--success' %}
+{% elif raw_key == 'confirmed' %}
+  {% set default_label = 'Đã xác nhận' %}
+  {% set default_cls = 'gl-chip--success' %}
+{% elif raw_key == 'paid' %}
+  {% set default_label = 'Đã thanh toán' %}
+  {% set default_cls = 'gl-chip--success' %}
+{% elif raw_key == 'completed' %}
+  {% set default_label = 'Hoàn tất' %}
+  {% set default_cls = 'gl-chip--success' %}
+{% elif raw_key == 'active' %}
+  {% set default_label = 'Hoạt động' %}
+  {% set default_cls = 'gl-chip--success' %}
+{% elif raw_key == 'checked_in' or raw_key == 'renting' %}
+  {% set default_label = 'Đang thuê' %}
+  {% set default_cls = 'gl-chip--info' %}
+{% elif raw_key == 'reserved' or raw_key == 'booked' %}
+  {% set default_label = 'Đã đặt' %}
+  {% set default_cls = 'gl-chip--booked' %}
+{% elif raw_key == 'maintenance' %}
+  {% set default_label = 'Bảo trì' %}
+  {% set default_cls = 'gl-chip--warning' %}
+{% elif raw_key == 'pending' %}
+  {% set default_label = 'Chờ xử lý' %}
+  {% set default_cls = 'gl-chip--warning' %}
+{% elif raw_key == 'manual_confirmation' or raw_key == 'needs_confirmation' or raw_key == 'cần xác nhận' %}
+  {% set default_label = 'Chờ lễ tân xác nhận' %}
+  {% set default_cls = 'gl-chip--warning' %}
+{% elif raw_key == 'low_availability' %}
+  {% set default_label = 'Còn ít phòng' %}
+  {% set default_cls = 'gl-chip--warning' %}
+{% elif raw_key == 'unpaid' %}
+  {% set default_label = 'Chưa thanh toán' %}
+  {% set default_cls = 'gl-chip--danger' %}
+{% elif raw_key == 'locked' %}
+  {% set default_label = 'Đã khóa' %}
+  {% set default_cls = 'gl-chip--danger' %}
+{% elif raw_key == 'full' or raw_key == 'unavailable' %}
+  {% set default_label = 'Hết phòng' %}
+  {% set default_cls = 'gl-chip--danger' %}
+{% elif raw_key == 'cancelled' or raw_key == 'canceled' %}
+  {% set default_label = 'Đã hủy' %}
+  {% set default_cls = 'gl-chip--danger' %}
+{% elif raw_key == 'checked_out' %}
+  {% set default_label = 'Đã trả phòng' %}
+  {% set default_cls = 'gl-chip--neutral' %}
+{% else %}
+  {% set default_label = chip_state | default('') %}
+  {% set default_cls = 'gl-chip--neutral' %}
+{% endif %}
+{% set final_label = chip_label if (chip_label is defined and chip_label) else default_label %}
+{% set final_cls = chip_class if (chip_class is defined and chip_class) else default_cls %}
 {% if final_label %}
 <span class="gl-chip {{ final_cls }}">{{ final_label }}</span>
 {% endif %}

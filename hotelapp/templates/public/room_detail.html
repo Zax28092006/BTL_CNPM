@@ -1,7 +1,5 @@
 {% extends 'public/base_public.html' %}
-{% from 'partials/_room_gallery_manifest.html' import room_gallery_manifest, room_assets_by_number, resolve_room_number, resolve_room_tier_key %}
-{% from 'partials/_room_specs_and_amenities.html' import render_complete_room_info %}
-{% from 'partials/_price_display.html' import render_price_block, extract_pricing_ns, format_vnd %}
+{% from 'partials/_room_gallery_manifest.html' import room_gallery_manifest, room_assets_by_number %}
 
 {% set has_valid_room = (room is defined and room and not (room_error is defined and room_error)) %}
 {% set active_nav = 'rooms' %}
@@ -50,10 +48,10 @@
     </div>
     {% elif room is defined and room %}
     {% set guest_limit = max_guests if (max_guests is defined and max_guests) else (room.guest_count if room.guest_count else 3) %}
-    {% set rnum = resolve_room_number(room) | trim %}
-    {% set asset_entry = room_assets_by_number.get(rnum) if rnum else none %}
-    {% set t_key = resolve_room_tier_key(room) | trim %}
-    {% set m_entry = room_gallery_manifest.get(t_key) if t_key else none %}
+    {% set rnum = room | room_number %}
+    {% set asset_entry = room_assets_by_number[rnum] if (rnum and rnum in room_assets_by_number) else none %}
+    {% set t_key = room | room_tier_key %}
+    {% set m_entry = room_gallery_manifest[t_key] if (t_key and t_key in room_gallery_manifest) else none %}
     {% set gallery = room.images if (room.images is defined and room.images) else (asset_entry.images if asset_entry else (m_entry.images if m_entry else ([{'url': room.image_url, 'alt': room.image_alt | default(room.name)}] if room.image_url else []))) %}
     {% set raw_photo_arg = request.args.get('photo', '') if (request is defined and request.args is defined) else '' %}
     {% set start_idx = room.initial_index | default(raw_photo_arg | int if raw_photo_arg.isdigit() else 0) %}
@@ -131,15 +129,17 @@
           {% endif %}
         </section>
 
-        {{ render_complete_room_info(room, 'h2') }}
+        {% set spec_room = room %}
+        {% set spec_heading_tag = 'h2' %}
+        {% include 'partials/_room_specs_and_amenities.html' %}
 
         {% if related_rooms is defined and related_rooms %}
         <section id="roomRelatedSameTier" class="gl-room-section" aria-labelledby="roomRelatedTitle">
           <h2 id="roomRelatedTitle" class="gl-room-subhead">Các phòng khác cùng hạng ({{ room.type_name | default(room.tier_label) }})</h2>
           <div class="row row-cols-1 row-cols-sm-2 g-3">
             {% for rel in related_rooms %}
-            {% set rel_rnum = resolve_room_number(rel) | trim %}
-            {% set rel_asset = room_assets_by_number.get(rel_rnum) if rel_rnum else none %}
+            {% set rel_rnum = rel | room_number %}
+            {% set rel_asset = room_assets_by_number[rel_rnum] if (rel_rnum and rel_rnum in room_assets_by_number) else none %}
             <div class="col">
               <a class="gl-related-room-card" href="{{ rel.detail_url }}">
                 {% if rel.image_url or (rel_asset and rel_asset.cover) %}
@@ -151,17 +151,22 @@
                 {% endif %}
                 <div class="gl-related-room-card__info">
                   <strong class="gl-related-room-card__name">{{ rel.name }}</strong>
-                  {% set rel_p = namespace() %}
-                  {{ extract_pricing_ns(rel, rel_p) }}
-                  {% if rel_p.has_price %}
-                    {% if rel_p.has_active_promo %}
+                  {% set rel_is_ref = rel.is_reference | default(false) %}
+                  {% set rel_orig = rel.original_price if (rel.original_price is defined and rel.original_price is not none) else (rel.list_price if (rel.list_price is defined and rel.list_price is not none) else (rel.price if (rel.price is defined and rel.price is not none) else none)) %}
+                  {% set rel_has_price = (not rel_is_ref) and (rel_orig is not none) and ((rel_orig | float) > 0) %}
+                  {% set rel_final_raw = rel.final_price if (rel.final_price is defined and rel.final_price is not none) else (rel.discounted_price if (rel.discounted_price is defined and rel.discounted_price is not none) else none) %}
+                  {% set rel_pct = rel.discount_percent if (rel.discount_percent is defined and rel.discount_percent is not none) else 0 %}
+                  {% set rel_status = (rel.promotion_status | default('')) | string | lower | trim %}
+                  {% set rel_has_promo = rel_has_price and (rel_final_raw is not none) and ((rel_final_raw | float) > 0) and ((rel_final_raw | float) < (rel_orig | float)) and ((rel_pct | float) > 0) and (rel_status == 'active' or rel_status == '') %}
+                  {% if rel_has_price %}
+                    {% if rel_has_promo %}
                     <span class="gl-related-room-card__meta gl-tabular">
-                      <strong class="gl-price-current--promo">{{ format_vnd(rel_p.final_price) }}/đêm</strong>
-                      <del class="gl-price-original ms-1">{{ format_vnd(rel_p.original_price) }}</del>
-                      <span class="gl-promo-badge ms-1">-{{ "%.0f"|format(rel_p.discount_percent) }}%</span>
+                      <strong class="gl-price-current--promo">{{ "{:,.0f}".format(rel_final_raw | float).replace(",", ".") }}đ/đêm</strong>
+                      <del class="gl-price-original ms-1">{{ "{:,.0f}".format(rel_orig | float).replace(",", ".") }}đ</del>
+                      <span class="gl-promo-badge ms-1">-{{ "%.0f"|format(rel_pct | float) }}%</span>
                     </span>
                     {% else %}
-                    <span class="gl-related-room-card__meta gl-tabular">{{ format_vnd(rel_p.original_price) }}/đêm</span>
+                    <span class="gl-related-room-card__meta gl-tabular">{{ "{:,.0f}".format(rel_orig | float).replace(",", ".") }}đ/đêm</span>
                     {% endif %}
                   {% elif rel_asset %}
                   <span class="gl-related-room-card__meta gl-tabular">{{ rel_asset.images | length }} ảnh riêng</span>
@@ -195,17 +200,24 @@
         <div class="gl-panel gl-panel--featured">
           <h2 id="bookingPanelTitle">Đặt phòng</h2>
 
-          {% set p_ns = namespace() %}
-          {{ extract_pricing_ns(room, p_ns) }}
+          {% set room_orig = room.original_price if (room.original_price is defined and room.original_price is not none) else (room.list_price if (room.list_price is defined and room.list_price is not none) else (room.price if (room.price is defined and room.price is not none) else none)) %}
+          {% set room_has_price = (not (room.is_reference | default(false))) and (room_orig is not none) and ((room_orig | float) > 0) %}
           <div class="mt-2">
-            {{ render_price_block(room, variant='detail', show_savings=true, show_promo_label=true, show_condition=true, show_status_note=true, missing_text='Liên hệ lễ tân hoặc chọn ngày dự kiến để kiểm tra giá và tình trạng phòng.') }}
-            {% if p_ns.has_price %}
+            {% set price_item = room %}
+            {% set price_variant = 'detail' %}
+            {% set price_show_savings = true %}
+            {% set price_show_promo_label = true %}
+            {% set price_show_condition = true %}
+            {% set price_show_status_note = true %}
+            {% set price_missing_text = 'Liên hệ lễ tân hoặc chọn ngày dự kiến để kiểm tra giá và tình trạng phòng.' %}
+            {% include 'partials/_price_display.html' %}
+            {% if room_has_price %}
             <p class="gl-helper mt-2 mb-0">
               Áp dụng cho 2 khách cơ bản · <a href="{{ policy_href }}">Xem phụ thu và hệ số</a>
             </p>
             {% if room.estimated_total is defined and room.estimated_total is not none %}
             <p class="gl-search-card__estimate gl-tabular mt-2">
-              Tạm tính kỳ lưu trú: <strong class="price-value">{{ format_vnd(room.estimated_total) }}</strong>
+              Tạm tính kỳ lưu trú: <strong class="price-value">{{ "{:,.0f}".format(room.estimated_total | float).replace(",", ".") }}đ</strong>
             </p>
             {% endif %}
             {% endif %}
@@ -334,7 +346,14 @@
 
     <div class="gl-mobile-cta-bar" aria-label="Tóm tắt giá và đặt phòng nhanh">
       <div class="min-w-0">
-        {{ render_price_block(room, variant='compact', show_savings=false, show_promo_label=false, missing_text='Liên hệ lễ tân để xem giá') }}
+        {% set price_item = room %}
+        {% set price_variant = 'compact' %}
+        {% set price_show_savings = false %}
+        {% set price_show_promo_label = false %}
+        {% set price_show_condition = false %}
+        {% set price_show_status_note = false %}
+        {% set price_missing_text = 'Liên hệ lễ tân để xem giá' %}
+        {% include 'partials/_price_display.html' %}
       </div>
       <a class="btn btn-primary gl-btn gl-btn--sm flex-shrink-0" href="#bookingPanel">
         Đặt phòng

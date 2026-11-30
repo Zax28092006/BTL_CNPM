@@ -1,0 +1,60 @@
+<div class="gl-staff-sidebar__brand">
+  {% set brand_href = url_for('index') %}
+  {% include 'partials/_brand_lockup.html' %}
+</div>
+
+<nav aria-label="Điều hướng nghiệp vụ">
+  <div class="gl-staff-nav-group">
+    <div class="gl-staff-nav-group__label">Nghiệp vụ Lễ tân</div>
+    <ul class="gl-staff-nav-list">
+      {% set s_items = [
+        ('s01', 'Tra cứu đặt phòng', staff_links['booking_lookup'] if 'booking_lookup' in staff_links else ''),
+        ('s02', 'Lập phiếu thuê', staff_links['create_rental_slip'] if 'create_rental_slip' in staff_links else ''),
+        ('s03', 'Danh sách phiếu thuê', staff_links['rental_slips'] if 'rental_slips' in staff_links else ''),
+        ('s04', 'Thanh toán tại quầy', staff_links['counter_payment'] if 'counter_payment' in staff_links else ''),
+        ('s05', 'Hóa đơn', staff_links['invoices'] if 'invoices' in staff_links else '')
+      ] %}
+      {% for key, label, href in s_items %}
+      <li>
+        {% if href %}
+        <a class="gl-sidebar-link {{ 'is-active' if current_staff_nav == key else '' }}"
+           href="{{ href }}"
+           {% if current_staff_nav == key %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% else %}
+        <span class="gl-sidebar-link is-unavailable {{ 'is-active' if current_staff_nav == key else '' }}">{{ label }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if has_admin_access %}
+  <div class="gl-staff-nav-group">
+    <div class="gl-staff-nav-group__label">Quản trị hệ thống</div>
+    <ul class="gl-staff-nav-list">
+      {% set a_items = [
+        ('a01', 'Quản lý phòng', admin_links['rooms'] if 'rooms' in admin_links else url_for('admin')),
+        ('a02', 'Thay đổi quy định', admin_links['rules'] if 'rules' in admin_links else ''),
+        ('a03', 'Doanh thu theo tháng', admin_links['monthly_revenue'] if 'monthly_revenue' in admin_links else ''),
+        ('a04', 'Mật độ sử dụng phòng', admin_links['occupancy_density'] if 'occupancy_density' in admin_links else ''),
+        ('a05', 'Tài khoản nhân viên', admin_links['employees'] if 'employees' in admin_links else '')
+      ] %}
+      {% for key, label, href in a_items %}
+      <li>
+        {% if href %}
+        <a class="gl-sidebar-link {{ 'is-active' if current_staff_nav == key else '' }}"
+           href="{{ href }}"
+           {% if current_staff_nav == key %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% else %}
+        <span class="gl-sidebar-link is-unavailable {{ 'is-active' if current_staff_nav == key else '' }}">{{ label }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</nav>
+
+<div class="gl-staff-sidebar__foot">
+  <a class="gl-sidebar-link" href="{{ url_for('index') }}">Về Trang chủ</a>
+</div>

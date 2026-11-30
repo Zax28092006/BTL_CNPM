@@ -1,43 +1,70 @@
-{% from 'partials/_room_card.html' import render_room_card %}
-{% from 'partials/_room_gallery_manifest.html' import room_tier_catalog, room_assets_by_number, resolve_room_number, resolve_room_tier_key %}
+{% from 'partials/_room_gallery_manifest.html' import room_tier_catalog, room_assets_by_number %}
 
-{% macro render_room_tier_sections(source_items, mode='p01', search_performed=false, search_summary=none, current_checkin='', current_checkout='', status_map={}, booking_url_fallback='') %}
-  {% set has_custom_items = (source_items is defined and source_items is not none and (source_items | length) > 0) %}
+{% set source_items = tier_source_items | default(none) %}
+{% set mode = tier_mode | default('p01') %}
+{% set search_performed = tier_search_performed | default(false) %}
+{% set search_summary = tier_search_summary | default(none) %}
+{% set current_checkin = tier_checkin | default('') %}
+{% set current_checkout = tier_checkout | default('') %}
+{% set status_map = tier_status_map | default({}) %}
+{% set booking_url_fallback = tier_booking_fallback | default('') %}
+{% set has_custom_items = (source_items is defined and source_items is not none and (source_items | length) > 0) %}
 
-  {% for tier in room_tier_catalog %}
-    {% set ns = namespace(cards=[]) %}
-    {% if not has_custom_items %}
-      {% for rnum in tier.room_numbers %}
-        {% set asset_entry = room_assets_by_number.get(rnum) %}
-        {% if asset_entry %}
-          {% set _ = ns.cards.append({
-            'id': '',
-            'room_number': rnum,
-            'tier_key': tier.tier_key,
-            'tier_label': tier.tier_label,
-            'type_name': tier.name,
-            'segment_label': tier.segment_label,
-            'name': 'Phòng ' ~ rnum,
-            'description': tier.description,
-            'image_url': asset_entry.cover,
-            'image_alt': asset_entry.images[0].alt if asset_entry.images else ('Phòng ' ~ rnum),
-            'images': asset_entry.images,
-            'is_low_res': false,
-            'is_reference': true,
-            'gallery_caption': 'Ảnh của Phòng ' ~ rnum ~ ' (' ~ (asset_entry.images | length) ~ ' ảnh)',
-            'detail_url': (room_detail_base_url ~ rnum) if (room_detail_base_url is defined and room_detail_base_url) else '',
-            'booking_url': ''
-          }) %}
-        {% endif %}
-      {% endfor %}
-    {% else %}
-      {% for item in source_items %}
-        {% if (resolve_room_tier_key(item) | trim) == tier.tier_key %}
-          {% set item_rnum = resolve_room_number(item) | trim %}
-          {% set asset_entry = room_assets_by_number.get(item_rnum) if item_rnum else none %}
+{% for tier in room_tier_catalog %}
+  {% if not has_custom_items %}
+    <div class="gl-tier-group" data-gl-tier-group="{{ tier.tier_key }}">
+      <div class="gl-tier-group__head">
+        <div>
+          <span class="gl-home-room-card__tier">{{ tier.tier_label }} · {{ tier.segment_label }}</span>
+          <h3 class="gl-tier-group__title">{{ tier.name }}</h3>
+        </div>
+        <span class="gl-tier-group__count gl-tabular">{{ tier.room_numbers | length }} phòng</span>
+      </div>
+      <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+        {% for rnum in tier.room_numbers %}
+          {% if rnum in room_assets_by_number %}
+            {% set asset_entry = room_assets_by_number[rnum] %}
+            {% set card = {
+              'id': '',
+              'room_number': rnum,
+              'tier_key': tier.tier_key,
+              'tier_label': tier.tier_label,
+              'type_name': tier.name,
+              'segment_label': tier.segment_label,
+              'name': 'Phòng ' ~ rnum,
+              'description': tier.description,
+              'image_url': asset_entry.cover,
+              'image_alt': asset_entry.images[0].alt if asset_entry.images else ('Phòng ' ~ rnum),
+              'images': asset_entry.images,
+              'is_low_res': false,
+              'is_reference': true,
+              'gallery_caption': 'Ảnh của Phòng ' ~ rnum ~ ' (' ~ (asset_entry.images | length) ~ ' ảnh)',
+              'detail_url': (room_detail_base_url ~ rnum) if (room_detail_base_url is defined and room_detail_base_url) else '',
+              'booking_url': ''
+            } %}
+            {% include 'partials/_room_card.html' %}
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  {% else %}
+    {% set matched_items = source_items | rooms_in_tier(tier.tier_key) %}
+    {% if (matched_items | length) > 0 %}
+    <div class="gl-tier-group" data-gl-tier-group="{{ tier.tier_key }}">
+      <div class="gl-tier-group__head">
+        <div>
+          <span class="gl-home-room-card__tier">{{ tier.tier_label }} · {{ tier.segment_label }}</span>
+          <h3 class="gl-tier-group__title">{{ tier.name }}</h3>
+        </div>
+        <span class="gl-tier-group__count gl-tabular">{{ matched_items | length }} phòng</span>
+      </div>
+      <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+        {% for item in matched_items %}
+          {% set item_rnum = item | room_number %}
+          {% set asset_entry = room_assets_by_number[item_rnum] if (item_rnum and item_rnum in room_assets_by_number) else none %}
           {% set room_gallery = item.images if (item.images is defined and item.images) else (asset_entry.images if asset_entry else []) %}
           {% set card_img_url = item.image_url if (item.image_url is defined and item.image_url) else (asset_entry.cover if asset_entry else (room_gallery[0].url if room_gallery else '')) %}
-          {% set _ = ns.cards.append({
+          {% set card = {
             'id': item.id if item.id is defined else '',
             'room_number': item_rnum,
             'tier_key': tier.tier_key,
@@ -84,52 +111,31 @@
             'gallery_caption': item.gallery_caption | default(('Ảnh của ' ~ (item.name | default('Phòng ' ~ item_rnum)) ~ ' (' ~ (room_gallery | length) ~ ' ảnh)') if room_gallery else ''),
             'detail_url': item.detail_url | default(''),
             'booking_url': item.booking_url | default(booking_url_fallback)
-          }) %}
-        {% endif %}
-      {% endfor %}
-    {% endif %}
-
-    {% if (ns.cards | length) > 0 %}
-    <div class="gl-tier-group" data-gl-tier-group="{{ tier.tier_key }}">
-      <div class="gl-tier-group__head">
-        <div>
-          <span class="gl-home-room-card__tier">{{ tier.tier_label }} · {{ tier.segment_label }}</span>
-          <h3 class="gl-tier-group__title">{{ tier.name }}</h3>
-        </div>
-        <span class="gl-tier-group__count gl-tabular">{{ ns.cards | length }} phòng</span>
-      </div>
-      <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
-        {% for card in ns.cards %}
-          {{ render_room_card(card, mode, search_performed, search_summary, current_checkin, current_checkout, status_map, booking_url_fallback) }}
-        {% endfor %}
-      </div>
-    </div>
-    {% endif %}
-  {% endfor %}
-
-  {% if has_custom_items %}
-    {% set other_ns = namespace(cards=[]) %}
-    {% for item in source_items %}
-      {% set rk = resolve_room_tier_key(item) | trim %}
-      {% if rk not in ['hang_a', 'hang_b', 'hang_c'] %}
-        {% set _ = other_ns.cards.append(item) %}
-      {% endif %}
-    {% endfor %}
-    {% if (other_ns.cards | length) > 0 %}
-    <div class="gl-tier-group" data-gl-tier-group="other">
-      <div class="gl-tier-group__head">
-        <div>
-          <span class="gl-home-room-card__tier">HẠNG KHÁC</span>
-          <h3 class="gl-tier-group__title">Phòng khác</h3>
-        </div>
-        <span class="gl-tier-group__count gl-tabular">{{ other_ns.cards | length }} phòng</span>
-      </div>
-      <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
-        {% for card in other_ns.cards %}
-          {{ render_room_card(card, mode, search_performed, search_summary, current_checkin, current_checkout, status_map, booking_url_fallback) }}
+          } %}
+          {% include 'partials/_room_card.html' %}
         {% endfor %}
       </div>
     </div>
     {% endif %}
   {% endif %}
-{% endmacro %}
+{% endfor %}
+
+{% if has_custom_items %}
+  {% set other_items = source_items | rooms_in_tier('other') %}
+  {% if (other_items | length) > 0 %}
+  <div class="gl-tier-group" data-gl-tier-group="other">
+    <div class="gl-tier-group__head">
+      <div>
+        <span class="gl-home-room-card__tier">HẠNG KHÁC</span>
+        <h3 class="gl-tier-group__title">Phòng khác</h3>
+      </div>
+      <span class="gl-tier-group__count gl-tabular">{{ other_items | length }} phòng</span>
+    </div>
+    <div class="row row-cols-1 row-cols-md-3 g-3 g-lg-4">
+      {% for card in other_items %}
+        {% include 'partials/_room_card.html' %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+{% endif %}

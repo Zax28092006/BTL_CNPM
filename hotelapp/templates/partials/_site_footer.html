@@ -4,12 +4,17 @@
 {% set default_policy_href = policy_page_url if (policy_page_url is defined and policy_page_url) else '' %}
 {% set policy_href = policy_link if (policy_link is defined and policy_link) else default_policy_href %}
 {% set brand_tagline = footer_brand_tagline | default('Không gian lưu trú chọn lọc với thiết kế hài hòa và quy trình đón tiếp chu đáo.') %}
-{% set default_footer_nav = [
-  {'label': 'Trang chủ', 'href': brand_href},
-  {'label': 'Phòng', 'href': fallback_rooms_href}
-] %}
 {% if default_policy_href %}
-  {% set _ = default_footer_nav.append({'label': 'Quy định', 'href': default_policy_href}) %}
+  {% set default_footer_nav = [
+    {'label': 'Trang chủ', 'href': brand_href},
+    {'label': 'Phòng', 'href': fallback_rooms_href},
+    {'label': 'Quy định', 'href': default_policy_href}
+  ] %}
+{% else %}
+  {% set default_footer_nav = [
+    {'label': 'Trang chủ', 'href': brand_href},
+    {'label': 'Phòng', 'href': fallback_rooms_href}
+  ] %}
 {% endif %}
 {% set nav_links = footer_nav_items if (footer_nav_items is defined and footer_nav_items) else default_footer_nav %}
 {% set show_stay_block = footer_show_stay_info if footer_show_stay_info is defined else false %}

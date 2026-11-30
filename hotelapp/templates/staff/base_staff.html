@@ -15,72 +15,9 @@
   {% set admin_links = admin_nav_urls | default({}) %}
   {% set user_display = (current_user.name if (current_user is defined and current_user.is_authenticated and current_user.name) else (current_user.username if (current_user is defined and current_user.is_authenticated and current_user.username) else 'Tài khoản')) %}
 
-  {% macro render_sidebar_nav() %}
-  <div class="gl-staff-sidebar__brand">
-    {% set brand_href = url_for('index') %}
-    {% include 'partials/_brand_lockup.html' %}
-  </div>
-
-  <nav aria-label="Điều hướng nghiệp vụ">
-    <div class="gl-staff-nav-group">
-      <div class="gl-staff-nav-group__label">Nghiệp vụ Lễ tân</div>
-      <ul class="gl-staff-nav-list">
-        {% set s_items = [
-          ('s01', 'Tra cứu đặt phòng', staff_links.get('booking_lookup')),
-          ('s02', 'Lập phiếu thuê', staff_links.get('create_rental_slip')),
-          ('s03', 'Danh sách phiếu thuê', staff_links.get('rental_slips')),
-          ('s04', 'Thanh toán tại quầy', staff_links.get('counter_payment')),
-          ('s05', 'Hóa đơn', staff_links.get('invoices'))
-        ] %}
-        {% for key, label, href in s_items %}
-        <li>
-          {% if href %}
-          <a class="gl-sidebar-link {{ 'is-active' if current_staff_nav == key else '' }}"
-             href="{{ href }}"
-             {% if current_staff_nav == key %}aria-current="page"{% endif %}>{{ label }}</a>
-          {% else %}
-          <span class="gl-sidebar-link is-unavailable {{ 'is-active' if current_staff_nav == key else '' }}">{{ label }}</span>
-          {% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
-
-    {% if has_admin_access %}
-    <div class="gl-staff-nav-group">
-      <div class="gl-staff-nav-group__label">Quản trị hệ thống</div>
-      <ul class="gl-staff-nav-list">
-        {% set a_items = [
-          ('a01', 'Quản lý phòng', admin_links.get('rooms', url_for('admin'))),
-          ('a02', 'Thay đổi quy định', admin_links.get('rules')),
-          ('a03', 'Doanh thu theo tháng', admin_links.get('monthly_revenue')),
-          ('a04', 'Mật độ sử dụng phòng', admin_links.get('occupancy_density')),
-          ('a05', 'Tài khoản nhân viên', admin_links.get('employees'))
-        ] %}
-        {% for key, label, href in a_items %}
-        <li>
-          {% if href %}
-          <a class="gl-sidebar-link {{ 'is-active' if current_staff_nav == key else '' }}"
-             href="{{ href }}"
-             {% if current_staff_nav == key %}aria-current="page"{% endif %}>{{ label }}</a>
-          {% else %}
-          <span class="gl-sidebar-link is-unavailable {{ 'is-active' if current_staff_nav == key else '' }}">{{ label }}</span>
-          {% endif %}
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
-    {% endif %}
-  </nav>
-
-  <div class="gl-staff-sidebar__foot">
-    <a class="gl-sidebar-link" href="{{ url_for('index') }}">Về Trang chủ</a>
-  </div>
-  {% endmacro %}
-
   <div class="gl-staff-shell">
     <aside class="gl-staff-sidebar gl-staff-sidebar--desktop" aria-label="Thanh bên nghiệp vụ">
-      {{ render_sidebar_nav() }}
+      {% include 'partials/_staff_sidebar_nav.html' %}
     </aside>
 
     <div class="offcanvas offcanvas-start gl-offcanvas d-lg-none" tabindex="-1" id="staffMobileSidebar" aria-labelledby="staffMobileSidebarLabel">
@@ -89,7 +26,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Đóng trình đơn"></button>
       </div>
       <div class="offcanvas-body gl-staff-sidebar p-3 border-0">
-        {{ render_sidebar_nav() }}
+        {% include 'partials/_staff_sidebar_nav.html' %}
       </div>
     </div>
 

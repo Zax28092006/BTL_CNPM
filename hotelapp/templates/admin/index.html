@@ -1,6 +1,5 @@
 {% extends 'staff/base_staff.html' %}
-{% from 'partials/_price_display.html' import render_price_block, extract_pricing_ns, format_vnd %}
-{% from 'partials/_room_gallery_manifest.html' import room_assets_by_number, resolve_room_number %}
+{% from 'partials/_room_gallery_manifest.html' import room_assets_by_number %}
 
 {% set active_staff_nav = 'a01' %}
 {% set is_emp_admin = current_user is defined and current_user.is_authenticated and (current_user.role is defined and (current_user.role.name == 'ADMIN' if current_user.role.name is defined else current_user.role == 'ADMIN')) %}
@@ -121,11 +120,18 @@
           </thead>
           <tbody>
             {% for r in rooms_list %}
-            {% set rnum = (resolve_room_number(r) | trim) %}
-            {% set asset_entry = room_assets_by_number.get(rnum) if rnum else none %}
+            {% set rnum = r | room_number %}
+            {% set asset_entry = room_assets_by_number[rnum] if (rnum and rnum in room_assets_by_number) else none %}
             {% set thumb_url = r.image_url if (r.image_url is defined and r.image_url) else (asset_entry.cover if asset_entry else '') %}
-            {% set rp = namespace() %}
-            {{ extract_pricing_ns(r, rp) }}
+            {% set rp_is_ref = r.is_reference | default(false) %}
+            {% set rp_orig = r.original_price if (r.original_price is defined and r.original_price is not none) else (r.list_price if (r.list_price is defined and r.list_price is not none) else (r.price if (r.price is defined and r.price is not none) else none)) %}
+            {% set rp_has_price = (not rp_is_ref) and (rp_orig is not none) and ((rp_orig | float) > 0) %}
+            {% set rp_final_raw = r.final_price if (r.final_price is defined and r.final_price is not none) else (r.discounted_price if (r.discounted_price is defined and r.discounted_price is not none) else none) %}
+            {% set rp_pct = r.discount_percent if (r.discount_percent is defined and r.discount_percent is not none) else 0 %}
+            {% set rp_status = (r.promotion_status | default('')) | string | lower | trim %}
+            {% set rp_promo_name = (r.promotion_name | default('')) | string | trim %}
+            {% set rp_has_promo = rp_has_price and (rp_final_raw is not none) and ((rp_final_raw | float) > 0) and ((rp_final_raw | float) < (rp_orig | float)) and ((rp_pct | float) > 0) and (rp_status == 'active' or rp_status == '') %}
+            {% set rp_final = (rp_final_raw | float) if rp_has_promo else ((rp_orig | float) if rp_has_price else 0) %}
             <tr>
               <td class="gl-col-sticky fw-semibold gl-tabular">{{ r.room_number | default(rnum if rnum else r.id) }}</td>
               <td>
@@ -140,32 +146,32 @@
                 {% endif %}
               </td>
               <td class="table-numeric price-value">
-                {% if rp.has_price %}
-                  {% if rp.has_active_promo %}
-                  <del class="gl-price-original">{{ format_vnd(rp.original_price) }}</del>
+                {% if rp_has_price %}
+                  {% if rp_has_promo %}
+                  <del class="gl-price-original">{{ "{:,.0f}".format(rp_orig | float).replace(",", ".") }}đ</del>
                   {% else %}
-                  {{ format_vnd(rp.original_price) }}
+                  {{ "{:,.0f}".format(rp_orig | float).replace(",", ".") }}đ
                   {% endif %}
                 {% else %}
                   {{ r.price_display | default('—') }}
                 {% endif %}
               </td>
               <td>
-                {% if rp.has_active_promo %}
-                  <span class="gl-promo-badge gl-tabular">-{{ "%.0f"|format(rp.discount_percent) }}%</span>
-                  {% if rp.promo_name %}
-                  <div class="gl-helper mt-1 mb-0">{{ rp.promo_name }}</div>
+                {% if rp_has_promo %}
+                  <span class="gl-promo-badge gl-tabular">-{{ "%.0f"|format(rp_pct | float) }}%</span>
+                  {% if rp_promo_name %}
+                  <div class="gl-helper mt-1 mb-0">{{ rp_promo_name }}</div>
                   {% endif %}
-                {% elif rp.raw_status in ['expired', 'ended'] %}
+                {% elif rp_status in ['expired', 'ended'] %}
                   <span class="gl-chip gl-chip--neutral">Hết hạn</span>
                 {% else %}
                   <span class="gl-helper mb-0">Không có</span>
                 {% endif %}
               </td>
               <td class="table-numeric price-value">
-                {% if rp.has_price %}
-                  <span class="{{ 'gl-price-current--promo' if rp.has_active_promo else '' }}">
-                    {{ format_vnd(rp.final_price) }}/đêm
+                {% if rp_has_price %}
+                  <span class="{{ 'gl-price-current--promo' if rp_has_promo else '' }}">
+                    {{ "{:,.0f}".format(rp_final).replace(",", ".") }}đ/đêm
                   </span>
                 {% else %}
                   —
@@ -344,12 +350,12 @@
             <option value="">Chọn phòng từ danh sách</option>
             {% if rooms_list %}
               {% for r in rooms_list %}
-              {% set rp = namespace() %}
-              {{ extract_pricing_ns(r, rp) }}
+              {% set rp_orig = r.original_price if (r.original_price is defined and r.original_price is not none) else (r.list_price if (r.list_price is defined and r.list_price is not none) else (r.price if (r.price is defined and r.price is not none) else none)) %}
+              {% set rp_has_price = (not (r.is_reference | default(false))) and (rp_orig is not none) and ((rp_orig | float) > 0) %}
               <option value="{{ r.id | default(r.room_number) }}"
-                      data-gl-room-number="{{ r.room_number | default(resolve_room_number(r) | trim) }}"
+                      data-gl-room-number="{{ r.room_number | default(r | room_number) }}"
                       data-gl-type-name="{{ r.type_name | default('') }}"
-                      data-gl-current-price="{{ rp.original_price if rp.has_price else '' }}"
+                      data-gl-current-price="{{ (rp_orig | float) if rp_has_price else '' }}"
                       data-gl-price-url="{{ r.price_update_url | default(price_save_url) }}">
                 {{ r.name }}{% if r.type_name %} ({{ r.type_name }}){% endif %}
               </option>

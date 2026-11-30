@@ -1,5 +1,4 @@
 {% extends 'public/base_public.html' %}
-{% from 'partials/_room_tier_sections.html' import render_room_tier_sections %}
 
 {% set active_nav = 'home' %}
 {% set home_url = url_for('index') %}
@@ -117,7 +116,15 @@
       </div>
     </div>
 
-    {{ render_room_tier_sections(display_rooms, 'p01', false, none, '', '', {}, booking_url | default('')) }}
+    {% set tier_source_items = display_rooms %}
+    {% set tier_mode = 'p01' %}
+    {% set tier_search_performed = false %}
+    {% set tier_search_summary = none %}
+    {% set tier_checkin = '' %}
+    {% set tier_checkout = '' %}
+    {% set tier_status_map = {} %}
+    {% set tier_booking_fallback = booking_url | default('') %}
+    {% include 'partials/_room_tier_sections.html' %}
   </div>
 </section>
 
